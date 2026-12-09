@@ -1,0 +1,41 @@
+sp World world_02
+sp NameText LEVELNAME_06
+sp Objective LEVELOBJ_GATHER100
+sp Description LEVELDESC_06
+sp WinText LEVELWIN_06
+sp LoseText LEVELLOSE_06
+sp IsReversed 0
+UnlockLevel level_05
+UnlockLevel rescue_03
+sp MapX 200
+sp MapY 100
+sp Type gather
+sp GoalNectar 100
+sp PlayerBaseSize 10
+sp EnemyBaseSize 100
+sp InitialNectar 0
+sp NectarOnPaths 0
+BugSetup 0 stinkbug 80
+BugSetup 0 rhinobeetle 50
+BugSetup 1 stagbeetle 30
+BugSetup 1 toxicbug 30
+BugSetup 1 caterpillar 30
+SetLanes 0 0
+SetLanes 0 1
+SetLanes 0 2
+SetLanes 0 3
+SetLanes 1 0
+SetLanes 1 1
+SetLanes 1 2
+SetLanes 1 3
+Script "wait 30"
+Script "setflow 0 20 40 60"
+Script "wait 45"
+Script "setflow 1 10 20 40"
+Script "wait 120"
+Script "setflow 1 10 30 33"
+Script "setflow 0 20 40 20"
+Script "wait 120"
+Script "sendenemy toxichero 1 D_NONE 5"
+sp Music ggg
+setlight 0 ffc0c0ff 20202020 ffffffff 1 40 0 -110 300

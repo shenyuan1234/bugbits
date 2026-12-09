@@ -1,0 +1,53 @@
+sp World world_07
+sp NameText LEVELNAME_24
+sp Objective LEVELOBJ_DESTROY
+sp Description LEVELDESC_24
+sp WinText LEVELWIN_24
+sp LoseText LEVELLOSE_24
+sp IsReversed 0
+UnlockLevel level_23
+UnlockLevel rescue_14
+sp MapX 500
+sp MapY 400
+sp Type battle
+sp PlayerBaseSize 10
+sp EnemyBaseSize 10
+sp InitialNectar 40
+sp NectarOnPaths 0
+BugSetup 1 bigbangbug 10
+BugSetup 1 spider 10
+BugSetup 1 stagbeetle 20
+BugSetup 1 beetlehero 20
+BugSetup 1 wasphero 20
+BugSetup 1 toxichero 20
+SetLanes 0 0
+SetLanes 0 1
+SetLanes 0 2
+SetLanes 1 0
+SetLanes 1 1
+SetLanes 1 2
+Script "sendenemy tick 1 D_24_HIVE 11"
+Script "wait 30"
+Script "sp AirDefenseLevel 7"
+Script "sendenemy toxichero 0 null 0"
+Script "wait 0.2"
+Script "sendenemy toxichero 2 null 0"
+Script "wait 0.2"
+Script "sendenemy wasphero 1 null 0"
+Script "wait 0.2"
+Script "sendenemy beetlehero 1 null 0"
+Script "wait 30"
+Script "setflow 0 20 40 40"
+Script "sp AirDefenseLevel 7"
+Script "wait 90"
+Script "setflow 1 10 20 40"
+Script "wait 90"
+Script "setflow 1 10 20 35"
+Script "wait 60"
+Script "setflow 1 10 30 30"
+Script "wait 60"
+Script "setflow 1 10 30 25"
+Script "wait 60"
+Script "setflow 1 10 30 20"
+sp Music hard
+setlight 0 ff702020 20202020 ffffffff 1 20 0 60 250

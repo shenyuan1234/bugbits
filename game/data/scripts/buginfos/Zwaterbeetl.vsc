@@ -1,0 +1,7 @@
+sp NameText BUGNAME_ZWATERBEETL_1
+sp StatText BUGSTAT_WATERBEETLE
+sp DescText BUGDESC_WATERBEETLE
+sp ButtonImage GUI/main/maingui_bug_waterbeetle
+sp Priority 50
+sp Price 2
+sp ReloadTime 7

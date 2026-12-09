@@ -1,0 +1,3 @@
+# BugBits Hook config
+# autogen=1: write level-end marker for the auto-spawn tool
+autogen=0

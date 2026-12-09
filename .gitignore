@@ -1,0 +1,23 @@
+# 备份与临时文件
+_backup/
+*.bak
+*.bak_*
+*.tmp
+_hook_log.txt
+hook_log.txt
+
+# Python
+__pycache__/
+*.pyc
+build/
+dist/
+*.spec
+
+# 编辑器产物（源码在 editor/源码 内，成品走 Releases）
+editor/build/
+editor/dist/
+
+# 系统文件
+Thumbs.db
+desktop.ini
+.DS_Store

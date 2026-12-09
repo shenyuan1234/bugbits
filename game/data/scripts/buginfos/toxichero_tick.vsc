@@ -1,0 +1,5 @@
+sp NameText BUGNAME_TOXICHEROTICK
+sp Priority 101
+sp Priority 66
+sp Price 45
+sp ReloadTime 240

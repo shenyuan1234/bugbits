@@ -1,0 +1,8 @@
+# BugBits 单位战斗属性表
+# 由「Bugbits 完全编辑器」生成，游戏内 d3d9.dll 在启动时读取
+# 格式：类型名 key=value ...
+#   crit      暴击概率 %
+#   critmult  暴击倍率（>=1）
+#   lifesteal 吸血 %（按造成伤害的比例治疗自己）
+#   aura      光环伤害（预留）
+

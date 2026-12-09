@@ -1,0 +1,81 @@
+sp World world_02
+sp NameText LEVELNAME_LEVEL_28_1
+sp Objective LEVELOBJ_LEVEL_28_1
+sp Description LEVELDESC_LEVEL_28_2
+sp GoalNectar 120
+UnlockLevel level_27
+sp LoseText LEVELLOSE_LEVEL_28_1
+sp WinText LEVELWIN_LEVEL_28_1
+sp MapX 100
+sp MapY 800
+sp Type gather
+sp PlayerBaseSize 1
+sp EnemyBaseSize 100
+sp InitialNectar 5
+sp NectarOnPaths 0
+BugSetup 0 wasp 60
+BugSetup 0 bee 20
+BugSetup 0 wildbee 20
+BugSetup 1 poisonpillar 40
+BugSetup 1 bigbangbug 10
+BugSetup 1 beetlehero 5
+BugSetup 1 stagbeetle 20
+BugSetup 1 spider 10
+BugSetup 1 toxicbug 15
+BugSetup 1 waterbeetle 20
+SetLanes 0 0
+SetLanes 0 1
+SetLanes 0 2
+SetLanes 0 3
+SetLanes 1 0
+SetLanes 1 1
+SetLanes 1 2
+SetLanes 1 3
+Script "sendplayer stagbeetle 2 D_01_INTRO"
+Script "wait 5"
+Script "setlight 20 ffc0c0ff 20202020 ffffffff 1 40 0 30 300"
+Script "wait 20"
+Script "sendenemy beetlehero 2 D_03_SORRY"
+Script "wait 15"
+Script "setflow 0 10 240 480"
+Script "setlight 20 ffa04030 20202020 ffffffff 0.75 25 0 110 160"
+Script "sp AirDefenseLevel 7"
+Script "wait 30"
+Script "setflow 1 10 20 20"
+Script "setflow 1 10 10 20"
+Script "wait 100"
+Script "setflow 1 10 20 35"
+Script "setflow 1 10 10 20"
+Script "wait 100"
+Script "setflow 1 10 30 30"
+Script "setflow 1 10 20 40"
+Script "wait 100"
+Script "setflow 1 10 30 25"
+Script "setflow 1 10 10 20"
+Script "setflow 0 10 20 40"
+Script "wait 100"
+Script "setflow 1 10 30 20"
+Script "setflow 1 10 10 20"
+Script "wait 100"
+Script "setflow 1 10 30 20"
+Script "setflow 1 10 10 20"
+Script "wait 100"
+Script "setflow 1 10 30 20"
+Script "setflow 1 10 10 20"
+Script "wait 100"
+Script "setflow 1 10 30 20"
+Script "setflow 1 10 10 20"
+Script "wait 100"
+Script "setflow 1 10 30 20"
+Script "setflow 1 10 10 20"
+Script "wait 100"
+Script "setflow 1 10 30 20"
+Script "setflow 1 10 10 20"
+Script "wait 100"
+Script "setflow 1 10 30 20"
+Script "setflow 1 10 10 20"
+Script "wait 100"
+Script "setflow 1 10 30 20"
+Script "setflow 1 10 10 20"
+sp Music hard
+setlight 0 ff202040 20404080 ffffffff 0.2 130 0 0 130

@@ -1,0 +1,44 @@
+sp World world_07
+sp NameText LEVELNAME_22
+sp Objective LEVELOBJ_SURVIVE12
+sp Description LEVELDESC_22
+sp WinText LEVELWIN_22
+sp LoseText LEVELLOSE_22
+sp IsReversed 1
+UnlockLevel level_21
+UnlockLevel rescue_12
+sp MapX 500
+sp MapY 200
+sp Type defense
+sp DefenseTime 480
+sp PlayerBaseSize 10
+sp EnemyBaseSize 100
+sp InitialNectar 50
+sp NectarOnPaths 20
+BugSetup 1 stagbeetle 25
+BugSetup 1 poisonpillar 25
+BugSetup 1 toxicbug 20
+BugSetup 1 beetlehero 20
+BugSetup 1 toxichero 10
+SetLanes 1 0
+SetLanes 1 1
+SetLanes 1 2
+Script "sp AirDefenseLevel 7"
+Script "sendenemy beetlehero 0 null 0"
+Script "wait 0.5"
+Script "sendenemy beetlehero 1 null 0"
+Script "wait 0.5"
+Script "sendenemy beetlehero 2 null 0"
+Script "wait 0.5"
+Script "setflow 1 5 15 45"
+Script "wait 120"
+Script "setflow 1 5 15 40"
+Script "wait 120"
+Script "setflow 1 5 20 40"
+Script "wait 120"
+Script "setflow 1 4 20 35"
+Script "wait 90"
+Script "setflow 1 4 24 30"
+Script "setlight 30 ff702020 20202020 ffffffff 1 20 0 60 250"
+sp Music mg
+setlight 0 ff282010 20202020 ffffffff 1 30 0 -10 200

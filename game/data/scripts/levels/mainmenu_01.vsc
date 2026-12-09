@@ -1,0 +1,11 @@
+sp World world_09
+sp IsReversed 0
+sp Type menu
+sp PlayerBaseSize 10
+sp EnemyBaseSize 10
+sp InitialNectar 0
+sp NectarOnPaths 0
+menumode 1
+sp Music title
+setlight 0 ff282010 20202020 ffffffff 1 30 0 -10 200
+Script "sendplayer beetlehero_tick 0 111 5"

@@ -1,0 +1,45 @@
+sp World world_03
+sp NameText LEVELNAME_07
+sp Objective LEVELOBJ_SURVIVE6
+sp Description LEVELDESC_07
+sp WinText LEVELWIN_07
+sp LoseText LEVELLOSE_07
+sp IsReversed 0
+UnlockLevel level_06
+sp MapX 200
+sp MapY 200
+sp Type defense
+sp DefenseTime 360
+sp PlayerBaseSize 2
+sp EnemyBaseSize 100
+sp InitialNectar 12
+sp NectarOnPaths 0
+BugSetup 0 waterbeetle 90
+BugSetup 0 wildbee 10
+BugSetup 1 stagbeetle 20
+BugSetup 1 rhinobeetle 25
+BugSetup 1 caterpillar 25
+BugSetup 1 toxicbug 20
+SetLanes 0 0
+SetLanes 1 1
+Script "sendenemy waterbeetle 0 D_07_LAKE 10.3"
+Script "wait 15"
+Script "sp AirDefenseLevel 2"
+Script "addhint HINT_LILY"
+Script "sethintfreq 30"
+Script "setflow 0 10 20 20"
+Script "setflow 1 10 20 20"
+Script "wait 45"
+Script "setflow 0 10 30 25"
+Script "setflow 1 10 30 25"
+Script "wait 120"
+Script "sethintfreq 60"
+Script "setflow 0 7 30 20"
+Script "setflow 1 10 30 20"
+Script "sendenemy poisonpillar 0 null 0"
+Script "wait 150"
+Script "setflow 0 6 30 10"
+Script "setflow 1 10 40 10"
+Script "setlight 30 ff404080 20404080 ffa0a0ff 0.2 0 0 0 100"
+sp Music ggg
+setlight 0 ff80a0c0 20202020 ffffffff 1 40 0 80 200

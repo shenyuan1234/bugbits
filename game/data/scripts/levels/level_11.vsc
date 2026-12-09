@@ -1,0 +1,44 @@
+sp World world_01
+sp NameText LEVELNAME_11
+sp Objective LEVELOBJ_DESTROY
+sp Description LEVELDESC_11
+sp WinText LEVELWIN_11
+sp LoseText LEVELLOSE_11
+sp IsReversed 0
+UnlockLevel level_10
+sp MapX 300
+sp MapY 100
+sp Type battle
+sp PlayerBaseSize 10
+sp EnemyBaseSize 10
+sp InitialNectar 10
+sp NectarOnPaths 10
+BugSetup 0 ant 10
+BugSetup 0 militant 40
+BugSetup 0 stinkbug 10
+BugSetup 0 littlebeetle 40
+BugSetup 1 stagbeetle 25
+BugSetup 1 wasp 20
+BugSetup 1 caterpillar 10
+BugSetup 1 rhinobeetle 30
+BugSetup 1 giantwaterbeetle 15
+SetLanes 0 0
+SetLanes 0 1
+SetLanes 0 2
+SetLanes 1 0
+SetLanes 1 1
+SetLanes 1 2
+Script "sendenemy tick 1 D_11_INF 6"
+Script "sp AirDefenseLevel 3"
+Script "wait 30"
+Script "sendenemy beetlehero 1 null 0"
+Script "wait 5"
+Script "sendenemy stagbeetle 0 null 0"
+Script "sendenemy stagbeetle 2 null 0"
+Script "setflow 0 20 40 40"
+Script "wait 90"
+Script "setflow 1 5 20 30"
+Script "wait 150"
+Script "setflow 1 5 20 20"
+sp Music hard
+setlight 0 ff8b0000 20202020 ffffffff 0.75 25 0 110 160

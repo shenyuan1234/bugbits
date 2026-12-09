@@ -1,0 +1,7 @@
+sp NameText Stoxicbu_N
+sp StatText BUGSTAT_STOXICBU
+sp DescText BUGDESC_TOXICBUG
+sp ButtonImage GUI/main/maingui_bug_Stoxicbu
+sp Priority 21
+sp Price 9
+sp ReloadTime 15

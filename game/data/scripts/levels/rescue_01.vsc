@@ -1,0 +1,37 @@
+sp World world_01
+sp NameText LEVELNAME_RESCUE_01_1
+sp Objective LEVELOBJ_R01
+sp ObjectiveHint LEVELOBJ_R01B
+sp Description LEVELDESC_RESCUE_01_2
+sp WinText LEVELWIN_RESCUE_01_1
+sp LoseText LEVELLOSE_RESCUE_01_1
+sp IsReversed 0
+UnlockLevel level_02
+sp MapX 700
+sp MapY 100
+sp Type rescue
+sp RescueBug Stoxicbu
+sp DefenseTime 600
+sp PlayerBaseSize 10
+sp EnemyBaseSize 100
+sp InitialNectar 12
+sp NectarOnPaths 8
+sp TravelDistance 16
+BugSetup 0 jan 8
+BugSetup 1 jlittlebeetl 6
+BugSetup 2 nectarbonus 6
+BugSetup 3 trapped 1
+SetLanes 0 0
+SetLanes 0 2
+SetLanes 1 1
+SetLanes 2 0
+SetLanes 2 2
+SetLanes 3 1
+Script "wait 10"
+Script "wait 10"
+Script "wait 10"
+Script "sethintfreq 30"
+Script "wait 390"
+Script "setlight 60 ffc0c0ff 20202020 ffffffff 1 40 0 -30 200"
+sp Music RR
+setlight 0 ff404080 20404080 ffffffff 0.2 130 0 0 180

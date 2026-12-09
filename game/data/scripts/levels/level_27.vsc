@@ -1,0 +1,46 @@
+sp World world_09
+sp NameText BUGCHAT_WIN_BOMBERBEE
+sp Objective LEVELOBJ_LEVEL_27_1
+UnlockLevel level_26
+sp Description LEVELDESC_LEVEL_27_1
+sp LoseText LEVELLOSE_LEVEL_27_1
+sp WinText LEVELWIN_LEVEL_27_1
+sp MapX 100
+sp MapY 700
+sp Type battle
+sp PlayerBaseSize 10
+sp EnemyBaseSize 10
+sp InitialNectar 0
+sp NectarOnPaths 0
+BugSetup 0 bingbangbug 20
+BugSetup 0 shuaipao0 80
+BugSetup 1 shuaipao1 100
+BugSetup 1 wasp 60
+SetLanes 0 1
+SetLanes 1 0
+SetLanes 1 1
+SetLanes 2 0
+SetLanes 2 1
+Script "sp AirDefenseLevel 7"
+Script "sendenemy bigbangbug 1 D_03_SORRY"
+Script "wait 0.5"
+Script "sendenemy bigbangbug 0 null 0"
+Script "wait 30"
+Script "setflow 0 15 10 20"
+Script "wait 90"
+Script "setflow 0 10 20 30"
+Script "setflow 1 20 10 20"
+Script "wait 90"
+Script "setflow 0 10 20 30"
+Script "setflow 1 20 10 20"
+Script "wait 60"
+Script "setflow 0 10 20 30"
+Script "setflow 1 20 10 20"
+Script "wait 60"
+Script "setflow 0 10 20 30"
+Script "setflow 1 20 10 20"
+Script "wait 60"
+Script "setflow 0 10 20 30"
+Script "setflow 1 20 10 20"
+sp Music mg
+setlight 0 ff282010 20202020 ffffffff 1 30 0 -10 200

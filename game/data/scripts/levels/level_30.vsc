@@ -1,0 +1,24 @@
+sp World world_03
+sp NameText LEVELNAME_LEVEL_30_1
+sp Objective LEVELOBJ_LEVEL_30_2
+sp Description LEVELDESC_LEVEL_30_2
+UnlockLevel rescue_16
+sp LoseText LEVELLOSE_LEVEL_30_1
+sp WinTextLEVELWIN_LEVEL_30_1
+sp MapX 1000
+sp MapY 100
+sp Type battle
+sp PlayerBaseSize 10
+sp EnemyBaseSize 1
+sp InitialNectar 0
+sp NectarOnPaths 0
+SetLanes 0 0
+SetLanes 1 1
+Script "sendenemy jingying1 1 D_NONE 5"
+Script "wait 10"
+Script "sendenemy luzhang 0 null 0"
+Script "wait 5"
+Script "setlight 20 ffa04030 20202020 ffffffff 0.75 25 0 110 160"
+sp Music jy
+setlight 0 ff80a0c0 20202020 ffffffff 1 40 0 80 200
+

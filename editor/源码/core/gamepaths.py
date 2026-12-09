@@ -1,0 +1,449 @@
+# -*- coding: utf-8 -*-
+"""BugBits 完全编辑器 —— 路径发现、备份与安全写盘。
+
+所有写操作都遵守三条规则：
+  1. 写前把**原始版本**（首次修改时）存到 _backup\\_orig\\<相对路径>；
+  2. 写前把**当前版本**存到 _backup\\<文件名>.<时间戳>.bak；
+  3. 先写 .tmp 再 os.replace，避免半截文件把游戏搞坏。
+
+兼容原则：**不假定任何固定文件名 / 固定文件数量**。
+目录里只要有 .exe 就认为是游戏目录，主程序由使用者选择。
+"""
+import json
+import os
+import shutil
+import time
+import hashlib
+
+BACKUP_DIRNAME = '_backup'
+ORIG_DIRNAME = '_orig'
+
+#: 认定的可执行文件扩展名（.exe 优先；个别改版把主程序做成 .bin，作为后备）
+_EXE_EXTS = ('.exe', '.bin')
+
+#: 只是"排序靠前"的参考名，不再作为必需条件
+_KNOWN_EXES = ('bubinst.exe', 'bugbits.exe', 'bugbits.bin', 'game.exe',
+               'launcher.exe')
+
+# 常见安装位置（只用于加速，找不到会继续扫盘）
+_CANDIDATES = [
+    r'E:\bubinst',
+    r'D:\bubinst',
+    r'C:\bubinst',
+    r'E:\BugBits',
+    r'D:\BugBits',
+    r'C:\BugBits',
+    r'C:\Program Files (x86)\BugBits',
+    r'C:\Program Files\BugBits',
+]
+
+#: 目录名里出现这些词时优先当作游戏目录
+_HINT_WORDS = ('bugbits', 'bug bits', 'bubinst', '虫虫', '虫子', 'bugs')
+
+
+def find_exes(root):
+    """返回目录内的可执行文件（不限定文件名），按"最可能是主程序"排序。
+
+    只认 .exe；只有当目录里一个 .exe 都没有时，才退回 .bin（个别改版的做法）。
+    排序依据：已知名 → 体积大 → 名称。
+    """
+    out, bins = [], []
+    try:
+        names = os.listdir(root)
+    except OSError:
+        return out
+    for n in names:
+        p = os.path.join(root, n)
+        low = n.lower()
+        if not low.endswith(_EXE_EXTS):
+            continue
+        try:
+            if not os.path.isfile(p) or os.path.getsize(p) < 20480:
+                continue
+        except OSError:
+            continue
+        (out if low.endswith('.exe') else bins).append(p)
+    if not out:
+        out = bins
+
+    def rank(p):
+        n = os.path.basename(p).lower()
+        known = 0 if n in _KNOWN_EXES else 1
+        try:
+            size = -os.path.getsize(p)
+        except OSError:
+            size = 0
+        return (known, size, n)
+
+    out.sort(key=rank)
+    return out
+
+
+def _has_exe(p):
+    return bool(find_exes(p))
+
+
+def _looks_like_game(p):
+    """有主程序（任意 .exe）就认作游戏目录；不要求 data 结构完全一致。"""
+    return os.path.isdir(p) and _has_exe(p)
+
+
+def _score(p):
+    """越大越像游戏根目录。只用于自动探测时的排序，不作硬性门槛。"""
+    s = 0
+    if os.path.isdir(os.path.join(p, 'data', 'scripts')):
+        s += 100
+    if os.path.isdir(os.path.join(p, 'data')):
+        s += 20
+    for n in _KNOWN_EXES:
+        if os.path.isfile(os.path.join(p, n)):
+            s += 40
+            break
+    low = os.path.basename(p).lower()
+    if any(w in low for w in _HINT_WORDS):
+        s += 10
+    return s
+
+
+def discover_candidates(hint=''):
+    """列出所有像游戏目录的路径（按可能性排序，已去重）。
+
+    hint 里给出的目录永远排最前——使用者亲手指定的目录优先于自动扫描。
+    """
+    seen, out, pri = set(), [], {}
+
+    def add(p, deep=True, hint_item=False):
+        p = os.path.abspath(p)
+        k = p.lower()
+        if k in seen or not _looks_like_game(p):
+            return
+        seen.add(k)
+        out.append(p)
+        pri[k] = 0 if hint_item else 1
+        if deep:
+            # 有些改版多套了一层，如 bubinst\<版本目录>
+            try:
+                for n in os.listdir(p):
+                    q = os.path.join(p, n)
+                    if os.path.isdir(q) and _looks_like_game(q):
+                        qa = os.path.abspath(q)
+                        if qa.lower() not in seen:
+                            seen.add(qa.lower())
+                            out.append(qa)
+                            pri[qa.lower()] = 0 if hint_item else 1
+            except OSError:
+                pass
+
+    if hint:
+        if os.path.isdir(hint):
+            add(hint, hint_item=True)
+        # 允许用户直接选到上一级
+        for n in ('BugBits', 'bubinst'):
+            add(os.path.join(hint, n), hint_item=True)
+
+    for p in _CANDIDATES:
+        if os.path.isdir(p):
+            add(p)
+
+    for drive in ('C:', 'D:', 'E:', 'F:', 'G:'):
+        base = drive + '\\bubinst'
+        try:
+            if os.path.isdir(base):
+                for name in os.listdir(base):
+                    add(os.path.join(base, name))
+        except OSError:
+            pass
+        # 盘根下名字里带 bug/bubinst 的目录
+        try:
+            for name in os.listdir(drive + '\\'):
+                low = name.lower()
+                if any(w in low for w in _HINT_WORDS):
+                    add(os.path.join(drive + '\\', name))
+        except OSError:
+            pass
+
+    out.sort(key=lambda p: (pri.get(p.lower(), 1), -_score(p), p.lower()))
+    return out
+
+
+def discover_game_dir(hint=''):
+    """返回最可能的游戏根目录；找不到返回 ''。给了 hint 且合法时直接用 hint。"""
+    if hint and _looks_like_game(hint):
+        return os.path.abspath(hint)
+    c = discover_candidates(hint)
+    return c[0] if c else ''
+
+
+# ---------------------------------------------------------------- 记住上次选择
+def _settings_path():
+    base = (os.environ.get('LOCALAPPDATA') or os.environ.get('APPDATA')
+            or os.path.expanduser('~'))
+    return os.path.join(base, 'BugBits完全编辑器', 'settings.json')
+
+
+def load_settings():
+    try:
+        with open(_settings_path(), 'r', encoding='utf-8') as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except Exception:
+        return {}
+
+
+def save_settings(d):
+    try:
+        p = _settings_path()
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, 'w', encoding='utf-8') as f:
+            json.dump(d, f, ensure_ascii=False, indent=2)
+    except Exception:
+        pass
+
+
+class Paths:
+    """游戏目录内的所有位置。"""
+
+    def __init__(self, root, exe=None):
+        self.root = root
+        self._exe = ''
+        if exe:
+            try:
+                if (os.path.normcase(os.path.abspath(os.path.dirname(exe)))
+                        == os.path.normcase(os.path.abspath(root))):
+                    self._exe = exe
+            except OSError:
+                pass
+
+    # ---- 目录 ----
+    @property
+    def data(self): return os.path.join(self.root, 'data')
+    @property
+    def scripts(self): return os.path.join(self.data, 'scripts')
+    @property
+    def bugs(self): return os.path.join(self.scripts, 'bugs')
+    @property
+    def buginfos(self): return os.path.join(self.scripts, 'buginfos')
+    @property
+    def levels(self): return os.path.join(self.scripts, 'levels')
+    @property
+    def worlds_script(self): return os.path.join(self.data, 'worlds')
+    @property
+    def models(self): return os.path.join(self.data, 'models')
+    @property
+    def model_bugs(self): return os.path.join(self.models, 'bugs')
+    @property
+    def model_props(self): return os.path.join(self.models, 'props')
+    @property
+    def model_worlds(self): return os.path.join(self.models, 'worlds')
+    @property
+    def textures(self): return os.path.join(self.data, 'textures')
+    @property
+    def fonts(self): return os.path.join(self.textures, 'fonts')
+    @property
+    def audio(self): return os.path.join(self.data, 'audio')
+    @property
+    def music(self): return os.path.join(self.audio, 'music')
+    @property
+    def sfx(self): return os.path.join(self.audio, 'sfx')
+    @property
+    def fontmetrics(self): return os.path.join(self.data, 'fontmetrics')
+    @property
+    def backup(self): return os.path.join(self.root, BACKUP_DIRNAME)
+
+    # ---- 单文件 ----
+    @property
+    def lang_vln(self): return os.path.join(self.scripts, 'lang4.vln')
+    @property
+    def lang_chars(self): return os.path.join(self.scripts, 'lang4_chars.vsc')
+    # ---- 主程序 ----
+    @property
+    def exes(self):
+        """目录内所有可执行文件（任意名字）。"""
+        return find_exes(self.root)
+
+    @property
+    def exe(self):
+        """当前选定的主程序；没选定就用排序第一个。"""
+        if self._exe and os.path.isfile(self._exe):
+            # 只认本目录里的 exe（防止上一次选择的目录留下的旧路径）
+            try:
+                if (os.path.normcase(os.path.abspath(os.path.dirname(self._exe)))
+                        == os.path.normcase(os.path.abspath(self.root))):
+                    return self._exe
+            except OSError:
+                pass
+        e = self.exes
+        return e[0] if e else ''
+
+    def set_exe(self, path):
+        self._exe = path or ''
+
+    @property
+    def exe_multi(self):
+        return len(self.exes) > 1
+
+    def exists(self):
+        """有主程序、或有 data\\scripts 就算可用目录（兼容各种改版）。"""
+        return bool(self.exe) or os.path.isdir(self.scripts)
+
+    def has_data(self):
+        return os.path.isdir(self.scripts)
+
+
+def appdata_dir():
+    base = os.environ.get('APPDATA') or os.path.expanduser('~')
+    return os.path.join(base, 'AlderGames', 'BugBits')
+
+
+def profile_paths():
+    d = appdata_dir()
+    if not os.path.isdir(d):
+        return []
+    out = []
+    for n in sorted(os.listdir(d)):
+        if n.lower().endswith('.vsc') and n.lower().startswith('profile'):
+            out.append(os.path.join(d, n))
+    return out
+
+
+def config_path():
+    return os.path.join(appdata_dir(), 'config.vsc')
+
+
+def rel_to(root, path):
+    try:
+        return os.path.relpath(path, root)
+    except ValueError:
+        return os.path.basename(path)
+
+
+class Backup:
+    """备份 / 原始副本 / 安全写入 / 还原。"""
+
+    def __init__(self, root):
+        self.root = root
+        self.backup_dir = os.path.join(root, BACKUP_DIRNAME)
+        self.orig_dir = os.path.join(self.backup_dir, ORIG_DIRNAME)
+
+    def _ensure(self, d):
+        os.makedirs(d, exist_ok=True)
+        return d
+
+    def orig_path(self, path):
+        ap = os.path.abspath(path)
+        root = os.path.abspath(self.root)
+        try:
+            inside = os.path.commonpath([ap, root]).lower() == root.lower()
+        except ValueError:
+            inside = False
+        if not inside:
+            # 游戏目录外的文件（存档、配置）单独放，并记一份来源清单
+            return os.path.join(self.orig_dir, '_external', os.path.basename(ap))
+        return os.path.join(self.orig_dir, rel_to(root, ap))
+
+    def ensure_original(self, path):
+        """首次修改前留一份原始文件，之后不再覆盖。"""
+        if not os.path.isfile(path):
+            return None
+        dst = self.orig_path(path)
+        if os.path.isfile(dst):
+            return dst
+        self._ensure(os.path.dirname(dst))
+        shutil.copy2(path, dst)
+        if '_external' in dst:
+            try:
+                with open(dst + '.src', 'w', encoding='utf-8') as f:
+                    f.write(os.path.abspath(path))
+            except OSError:
+                pass
+        return dst
+
+    def snapshot(self, path, tag=None):
+        """给当前文件打时间戳备份。"""
+        if not os.path.isfile(path):
+            return None
+        self._ensure(self.backup_dir)
+        base = tag or os.path.splitext(os.path.basename(path))[0]
+        stamp = time.strftime('%Y%m%d_%H%M%S')
+        dst = os.path.join(self.backup_dir, '%s.%s.bak' % (base, stamp))
+        i = 1
+        while os.path.exists(dst):
+            dst = os.path.join(self.backup_dir, '%s.%s_%d.bak' % (base, stamp, i))
+            i += 1
+        shutil.copy2(path, dst)
+        return dst
+
+    def write(self, path, data, make_backup=True):
+        """安全写入 bytes。返回备份文件路径。"""
+        if isinstance(data, str):
+            data = data.encode('latin-1')
+        bak = None
+        if make_backup and os.path.isfile(path):
+            bak = self.snapshot(path)
+            self.ensure_original(path)
+        tmp = path + '.tmp'
+        try:
+            with open(tmp, 'wb') as f:
+                f.write(data)
+            os.replace(tmp, path)
+        except PermissionError:
+            try:
+                if os.path.exists(tmp):
+                    os.remove(tmp)
+            except OSError:
+                pass
+            raise PermissionError(
+                '没有写入权限：%s\n\n'
+                '解决办法（任选其一）：\n'
+                '  1. 右键修改器 → “以管理员身份运行”\n'
+                '  2. 双击发布包里的“修复游戏目录写权限.cmd”\n'
+                '  3. 把游戏目录换个位置（不要放在 Program Files 之类受保护目录）'
+                % path)
+        return bak
+
+    def has_original(self, path):
+        return os.path.isfile(self.orig_path(path))
+
+    def restore_original(self, path):
+        src = self.orig_path(path)
+        if not os.path.isfile(src):
+            return False
+        self.snapshot(path, tag=os.path.splitext(os.path.basename(path))[0] + '.before_restore')
+        shutil.copy2(src, path)
+        return True
+
+    def list_backups(self):
+        if not os.path.isdir(self.backup_dir):
+            return []
+        out = []
+        for n in os.listdir(self.backup_dir):
+            p = os.path.join(self.backup_dir, n)
+            if os.path.isfile(p) and n.lower().endswith('.bak'):
+                out.append((os.path.getmtime(p), p))
+        out.sort(reverse=True)
+        return [p for _, p in out]
+
+    def list_originals(self):
+        if not os.path.isdir(self.orig_dir):
+            return []
+        out = []
+        for dp, dn, fns in os.walk(self.orig_dir):
+            for fn in fns:
+                out.append(os.path.join(dp, fn))
+        return sorted(out)
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, 'rb') as f:
+        for chunk in iter(lambda: f.read(1 << 20), b''):
+            h.update(chunk)
+    return h.hexdigest().upper()
+
+
+def human_size(n):
+    for unit in ('B', 'KB', 'MB', 'GB'):
+        if n < 1024 or unit == 'GB':
+            return ('%.1f %s' % (n, unit)) if unit != 'B' else ('%d B' % n)
+        n /= 1024.0
+    return '%d B' % n

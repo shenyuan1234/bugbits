@@ -1,0 +1,88 @@
+sp World world_06
+sp NameText LEVELNAME_LEVEL_29_1
+sp Objective LEVELOBJ_LEVEL_29_1
+sp DescriptionL29M
+UnlockLevel level_28
+sp LoseText LEVELLOSE_LEVEL_29_1
+sp WinTextLEVELWIN_LEVEL_29_1
+sp MapX 100
+sp MapY 900
+sp Type defense
+sp DefenseTime 420
+sp PlayerBaseSize 0.0001
+sp EnemyBaseSize 100
+sp InitialNectar 10
+sp NectarOnPaths 0
+BugSetup 0 wildbee 20
+BugSetup 0 wasp 40
+BugSetup 0 militant 10
+BugSetup 0 bomberbee 10
+BugSetup 0 waterbeetle 20
+BugSetup 1 poisonpillar 40
+BugSetup 1 giantwaterbeetle 40
+BugSetup 1 spider 20
+SetLanes 0 0
+SetLanes 0 1
+SetLanes 1 0
+SetLanes 1 1
+Script "sendenemy giantwaterbeetle 1 D_9_BIGSPLASH 5"
+Script "wait 0.2"
+Script "sendenemy giantwaterbeetle 0 null 0"
+Script "sp AirDefenseLevel 7"
+Script "wait 30"
+Script "setflow 0 20 40 60"
+Script "setflow 1 20 40 60"
+Script "wait 30"
+Script "setflow 1 20 40 60"
+Script "setflow 0 20 40 60"
+Script "wait 20"
+Script "setflow 0 20 40 60"
+Script "setflow 1 20 40 60"
+Script "wait 20"
+Script "setflow 1 20 40 60"
+Script "setflow 0 20 40 60"
+Script "wait 20"
+Script "setflow 0 20 40 60"
+Script "setflow 1 20 40 60"
+Script "wait 20"
+Script "setflow 1 20 40 60"
+Script "setflow 0 20 40 60"
+Script "wait 20"
+Script "setflow 0 20 40 60"
+Script "setflow 1 20 40 60"
+Script "wait 20"
+Script "setflow 1 20 40 60"
+Script "setflow 0 20 40 60"
+Script "wait 20"
+Script "setflow 0 20 40 60"
+Script "setflow 1 20 40 60"
+Script "wait 20"
+Script "setflow 0 20 40 60"
+Script "setflow 1 20 40 60"
+Script "wait 20"
+Script "setflow 1 20 40 60"
+Script "setflow 0 20 40 60"
+Script "wait 20"
+Script "setflow 0 20 40 60"
+Script "setflow 1 20 40 60"
+Script "wait 20"
+Script "setflow 1 20 40 60"
+Script "setflow 0 20 40 60"
+Script "wait 20"
+Script "setflow 0 20 40 60"
+Script "setflow 1 20 40 60"
+Script "wait 20"
+Script "setflow 1 20 40 60"
+Script "setflow 0 20 40 60"
+Script "wait 20"
+Script "setflow 0 20 40 60"
+Script "setflow 1 20 40 60"
+Script "wait 20"
+Script "setflow 1 20 40 60"
+Script "setflow 0 20 40 60"
+Script "wait 5"
+Script "setlight 20 ff202040 20404080 ffffffff 0.2 130 0 0 100"
+sp Music ss
+setlight 0 ff908060 20242420 ffffffff 0.85 60 0 30 150
+sp Description LEVELDESC_LEVEL_29_5
+sp WinText LEVELWIN_LEVEL_29_4

@@ -1,0 +1,42 @@
+sp World world_08
+sp NameText LEVELNAME_25
+sp Objective LEVELOBJ_TICK
+sp Description LEVELDESC_25
+sp WinText LEVELWIN_25
+sp LoseText LEVELLOSE_25
+sp IsReversed 0
+UnlockLevel level_24
+sp MapX 500
+sp MapY 500
+sp Type battle
+sp PlayerBaseSize 10
+sp EnemyBaseSize 100
+sp InitialNectar 80
+sp NectarOnPaths 0
+BugSetup 1 toxicbug 30
+BugSetup 1 poisonpillar 20
+BugSetup 1 toxichero 30
+BugSetup 1 wildbee 20
+SetLanes 0 0
+SetLanes 0 2
+Script "sendenemy tick 1 D_25_ME 11"
+Script "wait 12"
+Script "setlight 5 ff602020 20202020 ffffffff 1 20 0 20 50"
+Script "wait 16"
+Script "sendenemy wasphero_tick 1 null 0"
+Script "wait 15"
+Script "sendenemy beetlehero 1 null 0"
+Script "sendenemy toxichero 0 null 0"
+Script "sendenemy wasphero 2 null 0"
+Script "wait 30"
+Script "setflow 0 10 20 30"
+Script "wait 100"
+Script "sendenemy beetlehero 1 null 0"
+Script "sendenemy toxichero 0 null 0"
+Script "sendenemy wasphero 2 null 0"
+Script "wait 90"
+Script "sendenemy beetlehero 1 null 0"
+Script "sendenemy toxichero 0 null 0"
+Script "sendenemy wasphero 2 null 0"
+sp Music end
+setlight 0 ff408090 20202020 ffffffff 1 20 0 180 200

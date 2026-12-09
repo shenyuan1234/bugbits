@@ -1,0 +1,47 @@
+sp World world_09
+sp NameText LEVELNAME_21
+sp Objective LEVELOBJ_GATHER100
+sp Description LEVELDESC_21
+sp WinText LEVELWIN_21
+sp LoseText LEVELLOSE_21
+sp IsReversed 0
+UnlockLevel level_20
+sp MapX 500
+sp MapY 100
+sp Type gather
+sp GoalNectar 200
+sp PlayerBaseSize 10
+sp EnemyBaseSize 100
+sp InitialNectar 0
+sp NectarOnPaths 10
+BugSetup 0 militant 40
+BugSetup 0 bee 35
+BugSetup 0 wildbee 20
+BugSetup 0 wasp 5
+BugSetup 1 toxicbug 75
+BugSetup 1 poisonpillar 25
+BugSetup 2 stagbeetle 30
+BugSetup 2 rhinobeetle 10
+BugSetup 2 spider 20
+BugSetup 2 bigbangbug 20
+BugSetup 2 giantwaterbeetle 20
+SetLanes 0 0
+SetLanes 0 1
+SetLanes 1 0
+SetLanes 1 1
+SetLanes 2 0
+Script "sp AirDefenseLevel 3"
+Script "wait 60"
+Script "setflow 0 20 40 65"
+Script "wait 30"
+Script "setflow 1 20 20 65"
+Script "setflow 2 10 20 65"
+Script "wait 120"
+Script "setflow 1 20 40 65"
+Script "setflow 0 20 40 45"
+Script "wait 240"
+Script "setflow 1 20 60 70"
+Script "setflow 2 10 30 70"
+Script "setflow 0 20 40 25"
+sp Music mg
+setlight 0 ffc0c0ff 20202020 ffffffffff 1 40 0 160 230

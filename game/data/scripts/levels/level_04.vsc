@@ -1,0 +1,26 @@
+sp World world_04
+sp NameText LEVELNAME_04
+sp Objective LEVELOBJ_SURVIVELONG
+sp Description LEVELDESC_LEVEL_04_1
+sp WinText LEVELWIN_04
+sp LoseText LEVELLOSE_04
+sp IsReversed 0
+UnlockLevel level_03
+UnlockLevel rescue_01
+sp MapX 100
+sp MapY 400
+sp Type gather
+sp DefenseTime 
+sp PlayerBaseSize 10
+sp EnemyBaseSize 100
+sp InitialNectar 0
+sp NectarOnPaths 0
+SetLanes 0 0
+SetLanes 0 1
+SetLanes 0 2
+sp Music ss
+setlight 0 ff707070 20001a1c ffffffff 1 40 0 30 200
+Script "sendenemy Zwas 1 L4_1 5"
+Script "wait 0.5"
+Script "sendenemy Zwas 2"
+sp GoalNectar 100

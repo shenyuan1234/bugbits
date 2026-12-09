@@ -1,0 +1,7 @@
+sp NameText SBN
+sp StatText BUGSTAT_GIANTWATERBEETLE
+sp DescText BUGDESC_GIANTWATERBEETLE
+sp ButtonImage GUI/main/maingui_bug_giantwaterbeetle
+sp Priority 51
+sp Price 7
+sp ReloadTime 30

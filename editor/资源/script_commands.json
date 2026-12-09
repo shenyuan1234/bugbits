@@ -1,0 +1,3025 @@
+{
+  "meta": {
+    "generated": "2026-11-20",
+    "game_dir": "E:\\bubinst\\BugBits魔改版v1.06",
+    "source_files": "data/scripts/levels/*.vsc（71 个）",
+    "n_script_lines": 835,
+    "n_toplevel_commands": 72,
+    "note": "参数语义 = 数据统计 + exe 字符串证据；confidence 字段标注可信度"
+  },
+  "conventions": {
+    "encoding": "UTF-8 with BOM；行尾 CRLF；值内不做转义",
+    "line_types": [
+      "`sp <Key> <Value>`  设置关卡属性（Key 必须命中 cLevel 注册表）",
+      "`<Command> <args...>`  顶层命令：BugSetup / SetLanes / UnlockLevel / setlight / menumode",
+      "`Script \"<command> <args...>\"`  脚本命令，按时间顺序执行"
+    ],
+    "tokens": "空格分隔，参数内不能含空格；`null` 是空值关键字；注释不存在（没有 // 或 #）",
+    "numbers": "全部按 float 解析（整数写法与小数写法都合法）",
+    "colors": "AARRGGBB 8 位十六进制（alpha 在高位，ff = 不透明）",
+    "level_ids": "文件名去扩展名 = 关卡 id；跨关卡引用（UnlockLevel）用这个 id",
+    "slots": "参战槽 0..3：0=玩家，1..3=敌方/2P..4P；BugSetup 与 SetLanes 共用这套编号",
+    "lanes": "通道号 = World 里 START 实体的 `Index`；上限见 worlds[*].lanes_per_side"
+  },
+  "script_commands": {
+    "sendenemy": {
+      "command": "sendenemy",
+      "kind": "script",
+      "n_occurrences": 122,
+      "n_files": 34,
+      "files": [
+        "challenge_01.vsc",
+        "challenge_02.vsc",
+        "challenge_03.vsc",
+        "challenge_04.vsc",
+        "challenge_05.vsc",
+        "level_01.vsc",
+        "level_02.vsc",
+        "level_03.vsc",
+        "level_04.vsc",
+        "level_05.vsc",
+        "level_06.vsc",
+        "level_07.vsc",
+        "level_08.vsc",
+        "level_09.vsc",
+        "level_10.vsc",
+        "level_11.vsc",
+        "level_12.vsc",
+        "level_13.vsc",
+        "level_15.vsc",
+        "level_16.vsc",
+        "level_17.vsc",
+        "level_18.vsc",
+        "level_19.vsc",
+        "level_20.vsc",
+        "level_22.vsc",
+        "level_23.vsc",
+        "level_24.vsc",
+        "level_25.vsc",
+        "level_26.vsc",
+        "level_27.vsc",
+        "level_28.vsc",
+        "level_29.vsc",
+        "level_30.vsc",
+        "level_31.vsc"
+      ],
+      "argc_histogram": {
+        "3": 3,
+        "4": 119
+      },
+      "positional": [
+        {
+          "name": "bug",
+          "type": "bugname",
+          "required": true,
+          "domain": "bugs/*.vsc 的文件名（实测 21 种，另有 1 处空虫名）",
+          "desc": "要放出的虫；必须是 bugs/<name>.vsc 存在的单位"
+        },
+        {
+          "name": "lane",
+          "type": "int",
+          "required": true,
+          "domain": "0..3",
+          "desc": "通道号 = World 里 START 的 Index（与 SetLanes 第二个参数同一套编号）"
+        },
+        {
+          "name": "dialog",
+          "type": "langkey|null",
+          "required": true,
+          "domain": "`null`(93) | `D_NONE`(12) | `D_xx_XXXX`(17)",
+          "desc": "出兵时冒出的对白键；`null`/`D_NONE` = 不说话"
+        },
+        {
+          "name": "count",
+          "type": "float",
+          "required": false,
+          "domain": "0..11（含 4.75/10.3 这种小数）",
+          "desc": "一次放出的数量；0 表示“按 BugSetup/默认批量”，缺省（少写第 4 个参数）同样走默认"
+        }
+      ],
+      "semantics": "让敌方（槽位 1 的基地）沿指定通道放出一批虫，可选播一句对白。",
+      "evidence": [
+        "lane 取值 0..3，与 SetLanes 第二个参数完全同域，且 71 个关卡里 max(lane) 恒小于所用 World 每侧 START 数量（world_01=3、world_02=4、world_03=2 …），说明 lane=START.Index。",
+        "level_01 `sendenemy ant 0 null 9` 与 `sendenemy beetlehero 1 D_01_THREAT 9` 同期出现，教程里 9 只蚂蚁/9 只英雄甲虫配合 `waituntilnectar 9`，count 就是数量。",
+        "dialog 第三个参数 93/122 是 `null`，12 次 `D_NONE`，其余是 `D_01_THREAT` 之类真实对白键；`null` 与 `D_NONE` 都表示静默（`D_NONE` 本身也是 lang 里的空串键）。",
+        "count=0 大量出现在挑战/防守关（如 challenge_01 `sendenemy littlebeetle 0 null 0` 配 `BugSetup 0 littlebeetle 100`），说明 0 是“用 BugSetup 的批量/默认值”而不是“不发兵”。",
+        "小数 count 存在（level_10 `tick ... 4.75`、level_07 `waterbeetle ... 10.3`），引擎按 float 解析，编辑器不能按 int 处理。",
+        "level_27/level_28 出现只写 3 个参数的写法（`sendenemy bigbangbug 1 D_03_SORRY`），说明第 4 参数可省。"
+      ],
+      "confidence": "high（bug/lane/dialog 高；count=0 的确切含义中等）",
+      "examples": [
+        {
+          "file": "challenge_01.vsc",
+          "line": 35,
+          "text": "sendenemy littlebeetle 0 null 0"
+        },
+        {
+          "file": "challenge_01.vsc",
+          "line": 36,
+          "text": "sendenemy littlebeetle 1 null 0"
+        },
+        {
+          "file": "challenge_01.vsc",
+          "line": 37,
+          "text": "sendenemy littlebeetle 2 null 0"
+        },
+        {
+          "file": "challenge_01.vsc",
+          "line": 38,
+          "text": "sendenemy littlebeetle 3 null 0"
+        },
+        {
+          "file": "challenge_02.vsc",
+          "line": 30,
+          "text": "sendenemy stinkbug 0 null 0"
+        }
+      ],
+      "notes": "",
+      "observed_arg_domains": {
+        "0": {
+          "n": 121,
+          "distinct": [
+            "ant",
+            "tick",
+            "wasp",
+            "spider",
+            "luzhang",
+            "stinkbug",
+            "toxicbug",
+            "wasphero",
+            "bomberbee",
+            "jingying1",
+            "toxichero",
+            "beetlehero",
+            "bigbangbug",
+            "stagbeetle",
+            "caterpillar",
+            "waterbeetle",
+            "littlebeetle",
+            "poisonpillar",
+            "wasphero_tick",
+            "toxichero_tick",
+            "giantwaterbeetle"
+          ],
+          "n_distinct": 21,
+          "numeric": false,
+          "min": null,
+          "max": null
+        },
+        "1": {
+          "n": 121,
+          "distinct": [
+            "0",
+            "1",
+            "2",
+            "3"
+          ],
+          "n_distinct": 4,
+          "numeric": true,
+          "min": 0.0,
+          "max": 3.0
+        },
+        "2": {
+          "n": 121,
+          "distinct": [
+            "null",
+            "D_NONE",
+            "D_25_ME",
+            "D_11_INF",
+            "D_18_YOU",
+            "D_07_LAKE",
+            "D_24_HIVE",
+            "D_03_SORRY",
+            "D_10_ITICK",
+            "D_12_QUICK",
+            "D_01_THREAT",
+            "D_04_ENOUGH",
+            "D_02_DONTKNOW",
+            "D_9_BIGSPLASH"
+          ],
+          "n_distinct": 14,
+          "numeric": false,
+          "min": null,
+          "max": null
+        },
+        "3": {
+          "n": 119,
+          "distinct": [
+            "0",
+            "5",
+            "6",
+            "7",
+            "8",
+            "9",
+            "11",
+            "10.3",
+            "4.75"
+          ],
+          "n_distinct": 9,
+          "numeric": true,
+          "min": 0.0,
+          "max": 11.0
+        }
+      }
+    },
+    "sendplayer": {
+      "command": "sendplayer",
+      "kind": "script",
+      "n_occurrences": 7,
+      "n_files": 6,
+      "files": [
+        "level_01.vsc",
+        "level_02.vsc",
+        "level_03.vsc",
+        "level_04.vsc",
+        "level_05.vsc",
+        "level_28.vsc"
+      ],
+      "argc_histogram": {
+        "3": 1,
+        "4": 6
+      },
+      "positional": [
+        {
+          "name": "bug",
+          "type": "bugname",
+          "required": true,
+          "domain": "ant/littlebeetle/rhinobeetle/wasp/stagbeetle"
+        },
+        {
+          "name": "lane",
+          "type": "int",
+          "required": true,
+          "domain": "0..2"
+        },
+        {
+          "name": "dialog",
+          "type": "langkey|null",
+          "required": true,
+          "domain": "`D_01_INTRO` `D_01_DEFEND` `D_02_WHY` `D_03_CANI` `D_04_OH` `D_NONE`"
+        },
+        {
+          "name": "count",
+          "type": "float",
+          "required": false,
+          "domain": "2..6"
+        }
+      ],
+      "semantics": "给玩家增援 N 只虫，出现在玩家的指定通道上（玩家自己不用造），并可选播一句对白。",
+      "evidence": [
+        "level_01 `sendplayer ant 2 D_01_INTRO 2`：教程开场送 2 只蚂蚁，同时播 D_01_INTRO，与 addhint HINT_ANT_CLICK 的教学节奏一致。",
+        "count 恒为小整数（2/4/5/6），与 sendenemy 的 0..11 数量级一致；7 次调用里有 1 次省略 count（level_28 `sendplayer stagbeetle 2 D_01_INTRO`），与 sendenemy 同样可省。",
+        "只出现在 level_01/02/03/04/05/28，全部是教学/早期关，典型“白送兵”用法。"
+      ],
+      "confidence": "high",
+      "examples": [
+        {
+          "file": "level_01.vsc",
+          "line": 24,
+          "text": "sendplayer ant 2 D_01_INTRO 2"
+        },
+        {
+          "file": "level_01.vsc",
+          "line": 40,
+          "text": "sendplayer littlebeetle 1 D_01_DEFEND 5"
+        },
+        {
+          "file": "level_02.vsc",
+          "line": 37,
+          "text": "sendplayer littlebeetle 2 D_02_WHY 6"
+        },
+        {
+          "file": "level_03.vsc",
+          "line": 30,
+          "text": "sendplayer littlebeetle 2 D_03_CANI 5"
+        },
+        {
+          "file": "level_04.vsc",
+          "line": 28,
+          "text": "sendplayer rhinobeetle 1 D_04_OH 4"
+        }
+      ],
+      "notes": "",
+      "observed_arg_domains": {
+        "0": {
+          "n": 7,
+          "distinct": [
+            "ant",
+            "wasp",
+            "stagbeetle",
+            "rhinobeetle",
+            "littlebeetle"
+          ],
+          "n_distinct": 5,
+          "numeric": false,
+          "min": null,
+          "max": null
+        },
+        "1": {
+          "n": 7,
+          "distinct": [
+            "0",
+            "1",
+            "2"
+          ],
+          "n_distinct": 3,
+          "numeric": true,
+          "min": 0.0,
+          "max": 2.0
+        },
+        "2": {
+          "n": 7,
+          "distinct": [
+            "D_NONE",
+            "D_04_OH",
+            "D_02_WHY",
+            "D_03_CANI",
+            "D_01_INTRO",
+            "D_01_DEFEND"
+          ],
+          "n_distinct": 6,
+          "numeric": false,
+          "min": null,
+          "max": null
+        },
+        "3": {
+          "n": 6,
+          "distinct": [
+            "2",
+            "4",
+            "5",
+            "6"
+          ],
+          "n_distinct": 4,
+          "numeric": true,
+          "min": 2.0,
+          "max": 6.0
+        }
+      }
+    },
+    "wait": {
+      "command": "wait",
+      "kind": "script",
+      "n_occurrences": 250,
+      "n_files": 51,
+      "files": [
+        "challenge_01.vsc",
+        "challenge_02.vsc",
+        "challenge_03.vsc",
+        "challenge_04.vsc",
+        "challenge_05.vsc",
+        "level_01.vsc",
+        "level_02.vsc",
+        "level_03.vsc",
+        "level_04.vsc",
+        "level_05.vsc",
+        "level_06.vsc",
+        "level_07.vsc",
+        "level_08.vsc",
+        "level_09.vsc",
+        "level_10.vsc",
+        "level_11.vsc",
+        "level_12.vsc",
+        "level_13.vsc",
+        "level_14.vsc",
+        "level_15.vsc",
+        "level_16.vsc",
+        "level_17.vsc",
+        "level_18.vsc",
+        "level_19.vsc",
+        "level_20.vsc",
+        "level_21.vsc",
+        "level_22.vsc",
+        "level_23.vsc",
+        "level_24.vsc",
+        "level_25.vsc",
+        "level_26.vsc",
+        "level_27.vsc",
+        "level_28.vsc",
+        "level_29.vsc",
+        "level_30.vsc",
+        "level_31.vsc",
+        "rescue_01.vsc",
+        "rescue_02.vsc",
+        "rescue_03.vsc",
+        "rescue_04.vsc",
+        "rescue_05.vsc",
+        "rescue_06.vsc",
+        "rescue_07.vsc",
+        "rescue_08.vsc",
+        "rescue_09.vsc",
+        "rescue_10.vsc",
+        "rescue_11.vsc",
+        "rescue_12.vsc",
+        "rescue_13.vsc",
+        "rescue_14.vsc",
+        "rescue_16.vsc"
+      ],
+      "argc_histogram": {
+        "1": 250
+      },
+      "positional": [
+        {
+          "name": "seconds",
+          "type": "float",
+          "required": true,
+          "domain": "0.2 .. 540（31 个不同取值；0.2/0.5/0.3 这种小数用于精确节拍）"
+        }
+      ],
+      "semantics": "脚本暂停 N 秒。",
+      "evidence": [
+        "`wait 120` 大量出现在防守/挑战关，与 `DefenseTime 360/420/480` 同数量级，单位是秒。",
+        "level_22 用 `wait 0.5` 连续三次拉开三个英雄甲虫的出兵节拍，说明支持亚秒。",
+        "exe 编辑器默认模板是 `wait 1`（0x000dca98），参数 1 个。"
+      ],
+      "confidence": "high",
+      "examples": [
+        {
+          "file": "challenge_01.vsc",
+          "line": 34,
+          "text": "wait 5"
+        },
+        {
+          "file": "challenge_01.vsc",
+          "line": 39,
+          "text": "wait 25"
+        },
+        {
+          "file": "challenge_01.vsc",
+          "line": 52,
+          "text": "wait 60"
+        },
+        {
+          "file": "challenge_01.vsc",
+          "line": 56,
+          "text": "wait 120"
+        },
+        {
+          "file": "challenge_02.vsc",
+          "line": 40,
+          "text": "wait 30"
+        }
+      ],
+      "notes": "",
+      "observed_arg_domains": {
+        "0": {
+          "n": 250,
+          "distinct": [
+            "1",
+            "2",
+            "5",
+            "6",
+            "8",
+            "10",
+            "12",
+            "15",
+            "16",
+            "20",
+            "25",
+            "30",
+            "35",
+            "40",
+            "45",
+            "60",
+            "80",
+            "90",
+            "0.2",
+            "0.5",
+            "100",
+            "120",
+            "150",
+            "180",
+            "235",
+            "240",
+            "300",
+            "390",
+            "400",
+            "420",
+            "540"
+          ],
+          "n_distinct": 31,
+          "numeric": true,
+          "min": 0.2,
+          "max": 540.0
+        }
+      }
+    },
+    "waituntilnectar": {
+      "command": "waituntilnectar",
+      "kind": "script",
+      "n_occurrences": 1,
+      "n_files": 1,
+      "files": [
+        "level_01.vsc"
+      ],
+      "argc_histogram": {
+        "1": 1
+      },
+      "positional": [
+        {
+          "name": "nectar",
+          "type": "float",
+          "required": true,
+          "domain": "1, 9（只在 level_01 出现）"
+        }
+      ],
+      "semantics": "等到玩家蜜露 ≥ N 才继续执行后面的脚本。",
+      "evidence": [
+        "只在 level_01（教程采集关）出现：`waituntilnectar 9` 之后才 `sendenemy ant ... 9`，该关 `InitialNectar 0`、`GoalNectar 60`，即“先让玩家采到 9 蜜露，再放敌人”。",
+        "exe 默认模板 `waituntilnectar 1`（0x000dcaa0），参数 1 个。"
+      ],
+      "confidence": "high",
+      "examples": [
+        {
+          "file": "level_01.vsc",
+          "line": 32,
+          "text": "waituntilnectar 9"
+        }
+      ],
+      "notes": "",
+      "observed_arg_domains": {
+        "0": {
+          "n": 1,
+          "distinct": [
+            "9"
+          ],
+          "n_distinct": 1,
+          "numeric": true,
+          "min": 9.0,
+          "max": 9.0
+        }
+      }
+    },
+    "waituntilinteraction": {
+      "command": "waituntilinteraction",
+      "kind": "script",
+      "n_occurrences": 0,
+      "n_files": 0,
+      "files": [],
+      "argc_histogram": {},
+      "positional": [],
+      "semantics": "等到玩家做出交互（点击/按键）才继续。",
+      "evidence": [
+        "仅存在于 exe：默认模板 `waituntilinteraction`（0x000dcab4，无参数），以及 cLevel 写档时的 `Script \"waituntilinteraction\"`（0x000dcca8）。71 个关卡文件里没有任何一处使用。"
+      ],
+      "confidence": "high（引擎支持，数据未用）",
+      "examples": [],
+      "notes": "修改器可以在“等待玩家操作”的教学节点使用它。",
+      "observed_arg_domains": {}
+    },
+    "addhint": {
+      "command": "addhint",
+      "kind": "script",
+      "n_occurrences": 70,
+      "n_files": 21,
+      "files": [
+        "level_01.vsc",
+        "level_02.vsc",
+        "level_07.vsc",
+        "level_09.vsc",
+        "level_14.vsc",
+        "level_16.vsc",
+        "rescue_01.vsc",
+        "rescue_02.vsc",
+        "rescue_03.vsc",
+        "rescue_04.vsc",
+        "rescue_05.vsc",
+        "rescue_06.vsc",
+        "rescue_07.vsc",
+        "rescue_08.vsc",
+        "rescue_09.vsc",
+        "rescue_10.vsc",
+        "rescue_11.vsc",
+        "rescue_12.vsc",
+        "rescue_13.vsc",
+        "rescue_14.vsc",
+        "rescue_16.vsc"
+      ],
+      "argc_histogram": {
+        "1": 70
+      },
+      "positional": [
+        {
+          "name": "hint",
+          "type": "langkey",
+          "required": true,
+          "domain": "19 种 HINT_*"
+        },
+        {
+          "name": "arg2",
+          "type": "unknown",
+          "required": false,
+          "domain": "数据里从不出现；exe 模板为 null"
+        }
+      ],
+      "semantics": "把一条教学提示加入提示队列（HUD 上循环显示）。",
+      "evidence": [
+        "19 个不同 HINT_* 键，全部是 lang4.vln 里存在的提示键（HINT_RMB 17 次、HINT_GUARDS 15 次…）。",
+        "exe 默认模板 `addhint null null`（2 个参数，0x000dcb04），但 70 次实际调用全部只写 1 个参数，说明第 2 参数可选（很可能是一个持续时间/优先级）。",
+        "配套 `removehint`（1 参数）与 `sethintfreq`（1 参数）成组出现，构成“加提示/删提示/改频率”。"
+      ],
+      "confidence": "high（提示键）；第 2 参数语义未知",
+      "examples": [
+        {
+          "file": "level_01.vsc",
+          "line": 27,
+          "text": "addhint HINT_ANT"
+        },
+        {
+          "file": "level_01.vsc",
+          "line": 29,
+          "text": "addhint HINT_ANT_CLICK"
+        },
+        {
+          "file": "level_01.vsc",
+          "line": 31,
+          "text": "addhint HINT_NECTAR"
+        },
+        {
+          "file": "level_01.vsc",
+          "line": 37,
+          "text": "addhint HINT_DONTLET"
+        },
+        {
+          "file": "level_01.vsc",
+          "line": 38,
+          "text": "addhint HINT_ANT_COMBAT"
+        }
+      ],
+      "notes": "",
+      "observed_arg_domains": {
+        "0": {
+          "n": 70,
+          "distinct": [
+            "HINT_ANT",
+            "HINT_BEE",
+            "HINT_RMB",
+            "HINT_LILY",
+            "HINT_GATHER",
+            "HINT_GUARDS",
+            "HINT_NECTAR",
+            "HINT_DONTLET",
+            "HINT_ANT_CLICK",
+            "HINT_ANT_COMBAT",
+            "HINT_DONTFORGET",
+            "HINT_MOREONPATH",
+            "HINT_DAMAGEDBASE",
+            "HINT_LITTLEBEETLE",
+            "HINT_RESCUE_LATER",
+            "HINT_RESCUE_COLLECT",
+            "HINT_RESCUE_WILDBEE",
+            "HINT_RESCUE_MILITANT",
+            "HINT_RESCUE_STINKBUG"
+          ],
+          "n_distinct": 19,
+          "numeric": false,
+          "min": null,
+          "max": null
+        }
+      }
+    },
+    "removehint": {
+      "command": "removehint",
+      "kind": "script",
+      "n_occurrences": 1,
+      "n_files": 1,
+      "files": [
+        "level_01.vsc"
+      ],
+      "argc_histogram": {
+        "1": 1
+      },
+      "positional": [
+        {
+          "name": "hint",
+          "type": "langkey",
+          "required": true,
+          "domain": "HINT_ANT_CLICK（仅 1 次）"
+        }
+      ],
+      "semantics": "从提示队列里移除某条提示。",
+      "evidence": [
+        "level_01 里 `addhint HINT_ANT_CLICK` 之后又 `removehint HINT_ANT_CLICK`，正好是“玩家已经点过蚂蚁，这条提示不用再显示”的用法。"
+      ],
+      "confidence": "high",
+      "examples": [
+        {
+          "file": "level_01.vsc",
+          "line": 41,
+          "text": "removehint HINT_ANT_CLICK"
+        }
+      ],
+      "notes": "",
+      "observed_arg_domains": {
+        "0": {
+          "n": 1,
+          "distinct": [
+            "HINT_ANT_CLICK"
+          ],
+          "n_distinct": 1,
+          "numeric": false,
+          "min": null,
+          "max": null
+        }
+      }
+    },
+    "sethintfreq": {
+      "command": "sethintfreq",
+      "kind": "script",
+      "n_occurrences": 22,
+      "n_files": 21,
+      "files": [
+        "level_01.vsc",
+        "level_02.vsc",
+        "level_07.vsc",
+        "level_09.vsc",
+        "level_14.vsc",
+        "level_16.vsc",
+        "rescue_01.vsc",
+        "rescue_02.vsc",
+        "rescue_03.vsc",
+        "rescue_04.vsc",
+        "rescue_05.vsc",
+        "rescue_06.vsc",
+        "rescue_07.vsc",
+        "rescue_08.vsc",
+        "rescue_09.vsc",
+        "rescue_10.vsc",
+        "rescue_11.vsc",
+        "rescue_12.vsc",
+        "rescue_13.vsc",
+        "rescue_14.vsc",
+        "rescue_16.vsc"
+      ],
+      "argc_histogram": {
+        "1": 22
+      },
+      "positional": [
+        {
+          "name": "seconds",
+          "type": "float",
+          "required": true,
+          "domain": "30, 60"
+        }
+      ],
+      "semantics": "设置提示的重复间隔（秒）。",
+      "evidence": [
+        "level_07 中途把 `sethintfreq 30` 改成 `sethintfreq 60`（提示出现得越来越稀），符合“提示间隔”语义。",
+        "exe 默认模板 `sethintfreq 20`（0x000dcb28）。"
+      ],
+      "confidence": "high",
+      "examples": [
+        {
+          "file": "level_01.vsc",
+          "line": 51,
+          "text": "sethintfreq 30"
+        },
+        {
+          "file": "level_07.vsc",
+          "line": 36,
+          "text": "sethintfreq 60"
+        }
+      ],
+      "notes": "",
+      "observed_arg_domains": {
+        "0": {
+          "n": 22,
+          "distinct": [
+            "30",
+            "60"
+          ],
+          "n_distinct": 2,
+          "numeric": true,
+          "min": 30.0,
+          "max": 60.0
+        }
+      }
+    },
+    "setflow": {
+      "command": "setflow",
+      "kind": "script",
+      "n_occurrences": 281,
+      "n_files": 35,
+      "files": [
+        "challenge_01.vsc",
+        "challenge_02.vsc",
+        "challenge_03.vsc",
+        "challenge_04.vsc",
+        "challenge_05.vsc",
+        "level_01.vsc",
+        "level_02.vsc",
+        "level_03.vsc",
+        "level_04.vsc",
+        "level_05.vsc",
+        "level_06.vsc",
+        "level_07.vsc",
+        "level_08.vsc",
+        "level_09.vsc",
+        "level_10.vsc",
+        "level_11.vsc",
+        "level_12.vsc",
+        "level_13.vsc",
+        "level_14.vsc",
+        "level_15.vsc",
+        "level_16.vsc",
+        "level_17.vsc",
+        "level_18.vsc",
+        "level_19.vsc",
+        "level_20.vsc",
+        "level_21.vsc",
+        "level_22.vsc",
+        "level_23.vsc",
+        "level_24.vsc",
+        "level_25.vsc",
+        "level_26.vsc",
+        "level_27.vsc",
+        "level_28.vsc",
+        "level_29.vsc",
+        "level_31.vsc"
+      ],
+      "argc_histogram": {
+        "4": 281
+      },
+      "positional": [
+        {
+          "name": "组号",
+          "type": "int",
+          "required": true,
+          "domain": "0..3",
+          "desc": "对应 BugSetup 的组号（不是车道）；组走哪几条路由 SetLanes 决定"
+        },
+        {
+          "name": "每波数量",
+          "type": "int",
+          "required": true,
+          "domain": "0..120",
+          "desc": "一批出几只（实测写 4 → 正好 4 只一波）"
+        },
+        {
+          "name": "间隔秒",
+          "type": "int",
+          "required": true,
+          "domain": "0..240",
+          "desc": "两批之间的间隔秒数（实测写 3 → 精确 3.0 秒一次）"
+        },
+        {
+          "name": "首波延迟秒",
+          "type": "int",
+          "required": true,
+          "domain": "0..480",
+          "desc": "关卡开始后第一波延迟多久（实测写 10 → 首段间隔 10 秒）"
+        }
+      ],
+      "semantics": "设置某个 BugSetup 组的自动出兵节奏：组号、每波数量、间隔秒、首波延迟秒。三个数字全 0 表示关闭该组自动出兵。",
+      "evidence": [
+        "`setflow 1 0 0 0` / `setflow 0 0 0 0` 在 challenge_01、level_12、level_24 等多处出现，上下文都是“这条通道不要再出兵了”，说明三个 0 = 关闭。",
+        "数值随难度单调上升：challenge_01 从 `0 3 24 20` → `0 5 10 40` → `1 10 20 30` → `2 10 30 30`，与 `sp AirDefenseLevel 2..7` 同步；level_07 防守则从 `10 20 20` 降到 `6 30 10`（越打越难）。",
+        "同一关卡里 3 个数字的组合与 `BugSetup` 的 3 类虫（便宜/中/贵）数量级对应：level_05 lane2 的 wildbee 有 100 只，`setflow 2 120 240 180` 明显比 wasp 的 `setflow 0 10 10 20` 大一个量级。",
+        "只出现在 Script 里（281 次），从不作顶层命令；cLevel 保存关卡时用 `setflow ` 前缀写回（0x000dce98），说明它是关卡脚本的一等命令。"
+      ],
+      "confidence": "高（组号 / 全零关闭 / 间隔秒）；中（每波数量 / 首波延迟）——已用三组对照实验验证",
+      "examples": [
+        {
+          "file": "challenge_01.vsc",
+          "line": 51,
+          "text": "setflow 0 3 24 20"
+        },
+        {
+          "file": "challenge_01.vsc",
+          "line": 53,
+          "text": "setflow 0 3 15 10"
+        },
+        {
+          "file": "challenge_01.vsc",
+          "line": 54,
+          "text": "setflow 1 8 32 30"
+        },
+        {
+          "file": "challenge_01.vsc",
+          "line": 57,
+          "text": "setflow 0 5 10 40"
+        },
+        {
+          "file": "challenge_01.vsc",
+          "line": 58,
+          "text": "setflow 1 4 24 12"
+        }
+      ],
+      "notes": "第 1 个参数是 BugSetup 组号，不是车道；实测只写 setflow 0 … 时出怪全是组 0 的单位。第 3 个参数是间隔秒，有精确实测。第 2/4 个参数（数量/延迟）由 R3 对照推断。改完必须重开关卡才生效。",
+      "observed_arg_domains": {
+        "0": {
+          "n": 281,
+          "distinct": [
+            "0",
+            "1",
+            "2",
+            "3"
+          ],
+          "n_distinct": 4,
+          "numeric": true,
+          "min": 0.0,
+          "max": 3.0
+        },
+        "1": {
+          "n": 281,
+          "distinct": [
+            "0",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8",
+            "10",
+            "15",
+            "20",
+            "25",
+            "30",
+            "35",
+            "40",
+            "120"
+          ],
+          "n_distinct": 16,
+          "numeric": true,
+          "min": 0.0,
+          "max": 120.0
+        },
+        "2": {
+          "n": 281,
+          "distinct": [
+            "0",
+            "5",
+            "6",
+            "7",
+            "8",
+            "10",
+            "12",
+            "15",
+            "18",
+            "20",
+            "24",
+            "25",
+            "30",
+            "32",
+            "35",
+            "36",
+            "40",
+            "60",
+            "240"
+          ],
+          "n_distinct": 19,
+          "numeric": true,
+          "min": 0.0,
+          "max": 240.0
+        },
+        "3": {
+          "n": 281,
+          "distinct": [
+            "0",
+            "10",
+            "12",
+            "15",
+            "16",
+            "18",
+            "20",
+            "24",
+            "25",
+            "30",
+            "32",
+            "33",
+            "35",
+            "40",
+            "45",
+            "50",
+            "60",
+            "65",
+            "70",
+            "180",
+            "480"
+          ],
+          "n_distinct": 21,
+          "numeric": true,
+          "min": 0.0,
+          "max": 480.0
+        }
+      },
+      "experiments": [
+        {
+          "written": "setflow 0 7 9 4",
+          "observed": "间隔 4,7,6,7,6,7,6…（每路周期 26 秒，4 路错开）"
+        },
+        {
+          "written": "setflow 0 20 3 0",
+          "observed": "间隔精确 3.0 秒（连续 5 次）"
+        },
+        {
+          "written": "setflow 0 4 15 10",
+          "observed": "10 秒后首只，之后 4,4,4 秒（4 只一波），间隔 13 秒后下一波"
+        }
+      ]
+    },
+    "setlight": {
+      "command": "setlight",
+      "kind": "script",
+      "n_occurrences": 32,
+      "n_files": 31,
+      "files": [
+        "level_01.vsc",
+        "level_02.vsc",
+        "level_04.vsc",
+        "level_07.vsc",
+        "level_12.vsc",
+        "level_15.vsc",
+        "level_16.vsc",
+        "level_17.vsc",
+        "level_19.vsc",
+        "level_22.vsc",
+        "level_25.vsc",
+        "level_26.vsc",
+        "level_28.vsc",
+        "level_29.vsc",
+        "level_30.vsc",
+        "level_31.vsc",
+        "rescue_01.vsc",
+        "rescue_02.vsc",
+        "rescue_03.vsc",
+        "rescue_04.vsc",
+        "rescue_05.vsc",
+        "rescue_06.vsc",
+        "rescue_07.vsc",
+        "rescue_08.vsc",
+        "rescue_09.vsc",
+        "rescue_10.vsc",
+        "rescue_11.vsc",
+        "rescue_12.vsc",
+        "rescue_13.vsc",
+        "rescue_14.vsc",
+        "rescue_16.vsc"
+      ],
+      "argc_histogram": {
+        "9": 32
+      },
+      "positional": [
+        {
+          "name": "fade",
+          "type": "float",
+          "required": true,
+          "domain": "5,20,30,60,90（数据里）；顶层恒为 0"
+        },
+        {
+          "name": "diffuse",
+          "type": "AARRGGBB",
+          "required": true,
+          "domain": "11 种颜色"
+        },
+        {
+          "name": "ambient",
+          "type": "AARRGGBB",
+          "required": true,
+          "domain": "20202020 / 20242420 / 20404080 …"
+        },
+        {
+          "name": "specular",
+          "type": "AARRGGBB",
+          "required": true,
+          "domain": "ffffffff(27) / ffa0a0ff(5)"
+        },
+        {
+          "name": "intensity",
+          "type": "float",
+          "required": true,
+          "domain": "0.2 .. 1.1"
+        },
+        {
+          "name": "arg5",
+          "type": "float",
+          "required": true,
+          "domain": "0..130（0/10/20/25/30/40/45/60/130）"
+        },
+        {
+          "name": "arg6",
+          "type": "float",
+          "required": true,
+          "domain": "恒为 0"
+        },
+        {
+          "name": "arg7",
+          "type": "float",
+          "required": true,
+          "domain": "-110 .. 260"
+        },
+        {
+          "name": "arg8",
+          "type": "float",
+          "required": true,
+          "domain": "50 .. 300"
+        }
+      ],
+      "semantics": "改变场景灯光（可选渐变），参数 = 过渡秒数 + 3 个颜色 + 强度 + 4 个数值（光照方向/范围一类）。",
+      "evidence": [
+        "exe 编辑器默认模板 `setlight 0 ff000000 80808080 ffffffff 1 60 0 30 0`（0x000dcb44）恰好 9 个参数，且颜色位置是 8 位十六进制。",
+        "顶层 `setlight 0 ...` 出现在全部 71 个关卡文件且第一参数恒为 0 = 开场立即生效；Script 里的同类调用第一参数是 5/20/30/60/90 = 逐渐过渡（level_04 结尾 `setlight 30 ff8b0000 ...` 把场景渐渐压暗）。",
+        "同一组 9 元组会在不同关卡复用（level_11 顶层 = level_04 脚本里的那一组 `ff8b0000 20202020 ffffffff 0.75 25 0 110 160`），说明它是一个“灯光预设”元组。",
+        "第 7 个参数在 103 次调用（71 顶层 + 32 脚本）里恒为 0；第 5 参数 0.2..1.1 像强度/曝光；第 8/9 参数 -110..260 / 50..300 像方位角与距离。",
+        "3 个关卡写了 10 位十六进制 `ffffffffff`、challenge_04 多写一个参数（共 10 个）——颜色超长会被截断，参数多一个会被忽略。"
+      ],
+      "confidence": "high（参数个数/颜色/过渡）；第 5–9 参数的具体物理含义 = 推测",
+      "examples": [
+        {
+          "file": "level_01.vsc",
+          "line": 26,
+          "text": "setlight 20 ffc0c0ff 20242420 ffffffff 1 40 0 -30 200"
+        },
+        {
+          "file": "level_02.vsc",
+          "line": 30,
+          "text": "setlight 20 ffc0c0ff 20202020 ffffffff 1 40 0 30 300"
+        },
+        {
+          "file": "level_04.vsc",
+          "line": 36,
+          "text": "setlight 30 ff8b0000 20202020 ffffffff 0.75 25 0 110 160"
+        },
+        {
+          "file": "level_07.vsc",
+          "line": 43,
+          "text": "setlight 30 ff404080 20404080 ffa0a0ff 0.2 0 0 0 100"
+        },
+        {
+          "file": "level_12.vsc",
+          "line": 47,
+          "text": "setlight 90 ff406080 20404080 ffa0a0ff 0.2 0 0 0 100"
+        }
+      ],
+      "notes": "",
+      "observed_arg_domains": {
+        "0": {
+          "n": 32,
+          "distinct": [
+            "5",
+            "20",
+            "30",
+            "60",
+            "90"
+          ],
+          "n_distinct": 5,
+          "numeric": true,
+          "min": 5.0,
+          "max": 90.0
+        },
+        "1": {
+          "n": 32,
+          "distinct": [
+            "ff202040",
+            "ff282010",
+            "ff403020",
+            "ff404080",
+            "ff405060",
+            "ff406080",
+            "ff504080",
+            "ff602020",
+            "ff702020",
+            "ff8b0000",
+            "ff908060",
+            "ffa04030",
+            "ffc0c0ff"
+          ],
+          "n_distinct": 13,
+          "numeric": false,
+          "min": null,
+          "max": null,
+          "note": "AARRGGBB 颜色，不是数值"
+        },
+        "2": {
+          "n": 32,
+          "distinct": [
+            "20202020",
+            "20202040",
+            "20242420",
+            "20404080",
+            "20503080"
+          ],
+          "n_distinct": 5,
+          "numeric": false,
+          "min": null,
+          "max": null,
+          "note": "AARRGGBB 颜色，不是数值"
+        },
+        "3": {
+          "n": 32,
+          "distinct": [
+            "ffa0a0ff",
+            "ffffffff"
+          ],
+          "n_distinct": 2,
+          "numeric": false,
+          "min": null,
+          "max": null,
+          "note": "AARRGGBB 颜色，不是数值"
+        },
+        "4": {
+          "n": 32,
+          "distinct": [
+            "1",
+            "0.2",
+            "0.75",
+            "0.85"
+          ],
+          "n_distinct": 4,
+          "numeric": true,
+          "min": 0.2,
+          "max": 1.0
+        },
+        "5": {
+          "n": 32,
+          "distinct": [
+            "0",
+            "20",
+            "25",
+            "30",
+            "40",
+            "60",
+            "130"
+          ],
+          "n_distinct": 7,
+          "numeric": true,
+          "min": 0.0,
+          "max": 130.0
+        },
+        "6": {
+          "n": 32,
+          "distinct": [
+            "0"
+          ],
+          "n_distinct": 1,
+          "numeric": true,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "7": {
+          "n": 32,
+          "distinct": [
+            "0",
+            "20",
+            "30",
+            "60",
+            "90",
+            "-10",
+            "-30",
+            "110"
+          ],
+          "n_distinct": 8,
+          "numeric": true,
+          "min": -30.0,
+          "max": 110.0
+        },
+        "8": {
+          "n": 32,
+          "distinct": [
+            "50",
+            "100",
+            "150",
+            "160",
+            "200",
+            "230",
+            "250",
+            "300"
+          ],
+          "n_distinct": 8,
+          "numeric": true,
+          "min": 50.0,
+          "max": 300.0
+        }
+      }
+    },
+    "sp": {
+      "command": "sp",
+      "kind": "script",
+      "n_occurrences": 49,
+      "n_files": 29,
+      "files": [
+        "challenge_01.vsc",
+        "challenge_02.vsc",
+        "challenge_03.vsc",
+        "challenge_04.vsc",
+        "challenge_05.vsc",
+        "level_03.vsc",
+        "level_07.vsc",
+        "level_08.vsc",
+        "level_09.vsc",
+        "level_10.vsc",
+        "level_11.vsc",
+        "level_12.vsc",
+        "level_13.vsc",
+        "level_14.vsc",
+        "level_15.vsc",
+        "level_16.vsc",
+        "level_17.vsc",
+        "level_18.vsc",
+        "level_19.vsc",
+        "level_20.vsc",
+        "level_21.vsc",
+        "level_22.vsc",
+        "level_23.vsc",
+        "level_24.vsc",
+        "level_26.vsc",
+        "level_27.vsc",
+        "level_28.vsc",
+        "level_29.vsc",
+        "level_31.vsc"
+      ],
+      "argc_histogram": {
+        "2": 49
+      },
+      "positional": [
+        {
+          "name": "property",
+          "type": "propertyname",
+          "required": true,
+          "domain": "AirDefenseLevel（数据里唯一）"
+        },
+        {
+          "name": "value",
+          "type": "any",
+          "required": true,
+          "domain": "0..7"
+        }
+      ],
+      "semantics": "运行时设置关卡属性（`sp` 是 `setproperty` 的别名）。",
+      "evidence": [
+        "exe 解释器命令表里 `setproperty null 0` 与 `sp null 0` 成对出现（0x000d64d0 / 0x000d64e4），`printproperty null` / `pp null` 同理 —— sp = setproperty 的缩写。",
+        "关卡里 49 次 `Script \"sp AirDefenseLevel N\"` 用来在战斗中动态提高空袭等级，与 `AirDefenseLevel` 作为 cLevel 注册属性一致。",
+        "顶层 `sp <Key> <Value>` 就是同一命令的静态用法（关卡文件 1092 行）。"
+      ],
+      "confidence": "high",
+      "examples": [
+        {
+          "file": "challenge_01.vsc",
+          "line": 49,
+          "text": "sp AirDefenseLevel 2"
+        },
+        {
+          "file": "challenge_01.vsc",
+          "line": 55,
+          "text": "sp AirDefenseLevel 3"
+        },
+        {
+          "file": "challenge_01.vsc",
+          "line": 60,
+          "text": "sp AirDefenseLevel 4"
+        },
+        {
+          "file": "challenge_01.vsc",
+          "line": 66,
+          "text": "sp AirDefenseLevel 5"
+        },
+        {
+          "file": "challenge_01.vsc",
+          "line": 71,
+          "text": "sp AirDefenseLevel 6"
+        }
+      ],
+      "notes": "修改器可用 `Script \"sp <任意已注册属性> <值>\"` 在战斗中改任何 cLevel 属性。",
+      "observed_arg_domains": {
+        "0": {
+          "n": 49,
+          "distinct": [
+            "AirDefenseLevel"
+          ],
+          "n_distinct": 1,
+          "numeric": false,
+          "min": null,
+          "max": null
+        },
+        "1": {
+          "n": 49,
+          "distinct": [
+            "0",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7"
+          ],
+          "n_distinct": 7,
+          "numeric": true,
+          "min": 0.0,
+          "max": 7.0
+        }
+      }
+    },
+    "menumode": {
+      "command": "menumode",
+      "kind": "script",
+      "n_occurrences": 0,
+      "n_files": 0,
+      "files": [],
+      "argc_histogram": {},
+      "positional": [
+        {
+          "name": "mode",
+          "type": "int",
+          "required": true,
+          "domain": "1"
+        }
+      ],
+      "semantics": "把当前关卡当作菜单场景（不进行战斗逻辑）。",
+      "evidence": [
+        "唯一出现处 mainmenu_01.vsc：`sp Type menu` + `menumode 1`，没有 MapX/MapY/BugSetup/SetLanes。",
+        "exe 默认模板 `menumode 1`（0x000dcb38）。"
+      ],
+      "confidence": "high",
+      "examples": [],
+      "notes": "",
+      "observed_arg_domains": {}
+    }
+  },
+  "toplevel_commands": {
+    "sp": {
+      "command": "sp",
+      "kind": "toplevel",
+      "n_occurrences": 0,
+      "n_files": 0,
+      "argc_histogram": {},
+      "positional": [
+        {
+          "name": "Key",
+          "type": "propertyname",
+          "required": true,
+          "domain": "必须命中 cLevel 注册表（22 个属性）"
+        },
+        {
+          "name": "Value",
+          "type": "any",
+          "required": true,
+          "domain": "数字/字符串/颜色/关卡名"
+        }
+      ],
+      "semantics": "设置 cLevel 属性；关卡加载时按文件顺序逐条写入。",
+      "evidence": [
+        "cLevel 属性注册表 0x000dc2c4..0x000dc3c4 与关卡文件里出现的 20 个键完全吻合（另 2 个 `AirDefenseLevel`/`OriginalName` 只由代码或编辑器写）。",
+        "不在表里的键会被静默忽略（71 个文件里没有任何越界键，说明作者严格照表写）。",
+        "值是纯文本，浮点写成 `0.0000000000` 这种 10 位小数（world 更明显），关卡里多为整数写法。"
+      ],
+      "confidence": "high",
+      "examples": [],
+      "notes": "",
+      "observed_arg_domains": {}
+    },
+    "BugSetup": {
+      "command": "BugSetup",
+      "kind": "toplevel",
+      "n_occurrences": 0,
+      "n_files": 0,
+      "argc_histogram": {},
+      "positional": [
+        {
+          "name": "slot",
+          "type": "int",
+          "required": true,
+          "domain": "0..3",
+          "desc": "参战槽：0=玩家，1..3=敌方/2P..4P"
+        },
+        {
+          "name": "bug",
+          "type": "bugname",
+          "required": true,
+          "domain": "bugs/*.vsc 名 + 特殊物件 `nectarbonus` / `trapped`"
+        },
+        {
+          "name": "count",
+          "type": "int",
+          "required": true,
+          "domain": "1..100"
+        }
+      ],
+      "semantics": "给某个参战槽设置初始虫群（开局就在场上的虫/物件）。",
+      "evidence": [
+        "rescue 关固定用 4 个槽：0 = 玩家虫，1 = 看守，2 = `nectarbonus`（蜜露道具），3 = `trapped`（被俘虫）；`RescueBug` 与 `trapped` 同槽出现，说明槽位是“归属者”。",
+        "普通战斗关只用 0/1（玩家/敌方）；challenge_01/level_12 等用到 2、3 槽。",
+        "`nectarbonus`、`trapped` 不是 bugs/*.vsc 里的单位（目录里没有这两个文件），是引擎内置物件。",
+        "level_27 用了 `bingbangbug`（拼写错误，应为 bigbangbug）、level_31 用了空虫名 —— 这两行会被引擎忽略（实测文件里仍保留，说明引擎不报错）。"
+      ],
+      "confidence": "high",
+      "examples": [],
+      "notes": "",
+      "observed_arg_domains": {}
+    },
+    "SetLanes": {
+      "command": "SetLanes",
+      "kind": "toplevel",
+      "n_occurrences": 0,
+      "n_files": 0,
+      "argc_histogram": {},
+      "positional": [
+        {
+          "name": "slot",
+          "type": "int",
+          "required": true,
+          "domain": "0..3"
+        },
+        {
+          "name": "lane",
+          "type": "int",
+          "required": true,
+          "domain": "0..4",
+          "desc": "= World 里 START 的 Index"
+        }
+      ],
+      "semantics": "允许某个参战槽使用某条通道（一条 SetLanes = 一个“槽位×通道”对）。",
+      "evidence": [
+        "World 文件里每个 START 实体都有 `sp \"Index\" N` 与 `sp \"SideID\" M`；各世界的通道数（Index 最大值+1）为 world_01/05/07/08=3、world_02/04=4、world_03/06/09=2，而 71 个关卡里用到同一 world 的关卡，其 lb 最大值恒 = 通道数-1（无一越界）。",
+        "level_02（world_02，4 通道）写满 `0 0..3` 与 `1 0..3`；challenge_01（同样 4 通道）写满 4 个槽 × 4 条通道；level_01（world_01，3 通道）只写 `0 0..2`。",
+        "同一个 slot 会重复出现多条（每个 lane 一条），不是区间写法。"
+      ],
+      "confidence": "high（lane 与 START.Index 的对应）；slot 的语义（参战槽而非 SideID）= medium-high",
+      "examples": [],
+      "notes": "slot 0..3 与 BugSetup 的槽位、sendenemy 的默认发射方是同一套编号。",
+      "observed_arg_domains": {}
+    },
+    "UnlockLevel": {
+      "command": "UnlockLevel",
+      "kind": "toplevel",
+      "n_occurrences": 0,
+      "n_files": 0,
+      "argc_histogram": {},
+      "positional": [
+        {
+          "name": "level",
+          "type": "levelid",
+          "required": true,
+          "domain": "71 个关卡名中的 46 个"
+        }
+      ],
+      "semantics": "声明本关的前置关卡：X 通关后本关才解锁。",
+      "evidence": [
+        "见 research/levels_table.md §2.1（profile 初始解锁 + 链方向 + 汇聚结构 + exe 写档串 4 条证据）。",
+        "98 条边、0 环、0 悬空目标、0 不可达节点。"
+      ],
+      "confidence": "high",
+      "examples": [],
+      "notes": "",
+      "observed_arg_domains": {}
+    },
+    "setlight": {
+      "command": "setlight",
+      "kind": "toplevel",
+      "n_occurrences": 71,
+      "n_files": 71,
+      "argc_histogram": {
+        "9": 71
+      },
+      "positional": [
+        {
+          "name": "fade",
+          "type": "float",
+          "required": true,
+          "domain": "顶层恒为 0"
+        },
+        {
+          "name": "diffuse",
+          "type": "AARRGGBB",
+          "required": true,
+          "domain": "12 种"
+        },
+        {
+          "name": "ambient",
+          "type": "AARRGGBB",
+          "required": true,
+          "domain": "5 种"
+        },
+        {
+          "name": "specular",
+          "type": "AARRGGBB",
+          "required": true,
+          "domain": "ffffffff / ffa0a0ff / ffffc0a0 / ffffffffff(畸形)"
+        },
+        {
+          "name": "intensity",
+          "type": "float",
+          "required": true,
+          "domain": "0.2..1.1"
+        },
+        {
+          "name": "arg5",
+          "type": "float",
+          "required": true,
+          "domain": "10..130"
+        },
+        {
+          "name": "arg6",
+          "type": "float",
+          "required": true,
+          "domain": "恒为 0"
+        },
+        {
+          "name": "arg7",
+          "type": "float",
+          "required": true,
+          "domain": "-110..260"
+        },
+        {
+          "name": "arg8",
+          "type": "float",
+          "required": true,
+          "domain": "100..300"
+        }
+      ],
+      "semantics": "关卡开场的灯光预设（第一参数 0 = 立即切到该状态）。",
+      "evidence": [
+        "71/71 个关卡都写了恰好 1 条顶层 setlight；参数与 Script 版完全同构。",
+        "顶层第一参数恒为 0，Script 版是 5..90 ⇒ 第一参数是过渡时间。"
+      ],
+      "confidence": "high（结构）",
+      "examples": [
+        {
+          "file": "challenge_01.vsc",
+          "line": 78,
+          "text": "setlight 0 ffc0c0ff 20202020 ffffffff 1 40 0 30 300"
+        },
+        {
+          "file": "challenge_02.vsc",
+          "line": 61,
+          "text": "setlight 0 ffc090a0 20222020 ffffffff 1 20 0 160 220"
+        },
+        {
+          "file": "challenge_03.vsc",
+          "line": 66,
+          "text": "setlight 0 ff408090 20202020 ffffffff 1 25 0 200 250"
+        },
+        {
+          "file": "challenge_04.vsc",
+          "line": 56,
+          "text": "setlight 0 ffc0c0ff 20202020 ffffffffff 1 40 0 160 230"
+        },
+        {
+          "file": "challenge_05.vsc",
+          "line": 52,
+          "text": "setlight 0 ff908060 20242020 ffffffff 1 30 0 -45 230"
+        }
+      ],
+      "notes": "",
+      "observed_arg_domains": {
+        "0": {
+          "n": 71,
+          "distinct": [
+            "0"
+          ],
+          "n_distinct": 1,
+          "numeric": true,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "1": {
+          "n": 71,
+          "distinct": [
+            "ff000020",
+            "ff202040",
+            "ff202060",
+            "ff282010",
+            "ff2a0040",
+            "ff403020",
+            "ff404030",
+            "ff404080",
+            "ff408090",
+            "ff502050",
+            "ff702020",
+            "ff806040",
+            "ff80a0c0",
+            "ff8b0000",
+            "ff908060",
+            "ffa04030",
+            "ffc090a0",
+            "ffc0c0ff",
+            "ffffa0d0"
+          ],
+          "n_distinct": 19,
+          "numeric": false,
+          "min": null,
+          "max": null,
+          "note": "AARRGGBB 颜色，不是数值"
+        },
+        "2": {
+          "n": 71,
+          "distinct": [
+            "20202020",
+            "20202040",
+            "20222020",
+            "20222220",
+            "20242020",
+            "20242420",
+            "20302030",
+            "20303060",
+            "20404080",
+            "204040a0"
+          ],
+          "n_distinct": 10,
+          "numeric": false,
+          "min": null,
+          "max": null,
+          "note": "AARRGGBB 颜色，不是数值"
+        },
+        "3": {
+          "n": 71,
+          "distinct": [
+            "ffa0a0ff",
+            "ffffc0a0",
+            "ffffffff",
+            "ffffffffff"
+          ],
+          "n_distinct": 4,
+          "numeric": false,
+          "min": null,
+          "max": null,
+          "note": "AARRGGBB 颜色，不是数值"
+        },
+        "4": {
+          "n": 71,
+          "distinct": [
+            "1",
+            "0.2",
+            "0.7",
+            "1.1",
+            "0.75",
+            "0.85"
+          ],
+          "n_distinct": 6,
+          "numeric": true,
+          "min": 0.2,
+          "max": 1.1
+        },
+        "5": {
+          "n": 71,
+          "distinct": [
+            "10",
+            "20",
+            "25",
+            "30",
+            "40",
+            "45",
+            "60",
+            "130"
+          ],
+          "n_distinct": 8,
+          "numeric": true,
+          "min": 10.0,
+          "max": 130.0
+        },
+        "6": {
+          "n": 71,
+          "distinct": [
+            "0"
+          ],
+          "n_distinct": 1,
+          "numeric": true,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "7": {
+          "n": 71,
+          "distinct": [
+            "0",
+            "30",
+            "60",
+            "80",
+            "-10",
+            "-30",
+            "-45",
+            "110",
+            "120",
+            "160",
+            "180",
+            "200",
+            "260",
+            "-110"
+          ],
+          "n_distinct": 14,
+          "numeric": true,
+          "min": -110.0,
+          "max": 260.0
+        },
+        "8": {
+          "n": 71,
+          "distinct": [
+            "100",
+            "130",
+            "150",
+            "160",
+            "180",
+            "200",
+            "220",
+            "230",
+            "250",
+            "280",
+            "300"
+          ],
+          "n_distinct": 11,
+          "numeric": true,
+          "min": 100.0,
+          "max": 300.0
+        }
+      }
+    },
+    "menumode": {
+      "command": "menumode",
+      "kind": "toplevel",
+      "n_occurrences": 1,
+      "n_files": 1,
+      "argc_histogram": {
+        "1": 1
+      },
+      "positional": [
+        {
+          "name": "mode",
+          "type": "int",
+          "required": true,
+          "domain": "1"
+        }
+      ],
+      "semantics": "菜单模式开关。",
+      "evidence": [
+        "仅 mainmenu_01 使用；配合 `sp Type menu`。"
+      ],
+      "confidence": "high",
+      "examples": [
+        {
+          "file": "mainmenu_01.vsc",
+          "line": 8,
+          "text": "menumode 1"
+        }
+      ],
+      "notes": "",
+      "observed_arg_domains": {
+        "0": {
+          "n": 1,
+          "distinct": [
+            "1"
+          ],
+          "n_distinct": 1,
+          "numeric": true,
+          "min": 1.0,
+          "max": 1.0
+        }
+      }
+    }
+  },
+  "level_properties": [
+    {
+      "order": 0,
+      "name": "World",
+      "type": "场景名",
+      "used_in_levels": 70,
+      "description": "worlds/*.vsc 的文件名；不存在则关卡加载失败"
+    },
+    {
+      "order": 1,
+      "name": "NameText",
+      "type": "文本键",
+      "used_in_levels": 69,
+      "description": "地图按钮/任务名"
+    },
+    {
+      "order": 2,
+      "name": "Objective",
+      "type": "文本键",
+      "used_in_levels": 69,
+      "description": "目标短句"
+    },
+    {
+      "order": 3,
+      "name": "IsReversed",
+      "type": "0/1",
+      "used_in_levels": 63,
+      "description": "地图/场景左右镜像（1 = 玩家从右侧出发）"
+    },
+    {
+      "order": 4,
+      "name": "MapX",
+      "type": "int",
+      "used_in_levels": 70,
+      "description": "地图按钮 X（0..2048）"
+    },
+    {
+      "order": 5,
+      "name": "MapY",
+      "type": "int",
+      "used_in_levels": 70,
+      "description": "地图按钮 Y（0..1024）"
+    },
+    {
+      "order": 6,
+      "name": "Type",
+      "type": "枚举",
+      "used_in_levels": 71,
+      "description": "battle/challenge/defense/gather/menu/multibattle/multirandom/rescue"
+    },
+    {
+      "order": 7,
+      "name": "GoalNectar",
+      "type": "float",
+      "used_in_levels": 7,
+      "description": "gather 目标蜜露"
+    },
+    {
+      "order": 8,
+      "name": "RescueBug",
+      "type": "bugname",
+      "used_in_levels": 15,
+      "description": "rescue 要救的虫"
+    },
+    {
+      "order": 9,
+      "name": "DefenseTime",
+      "type": "float",
+      "used_in_levels": 45,
+      "description": "defense/多人 存活秒数"
+    },
+    {
+      "order": 10,
+      "name": "PlayerBaseSize",
+      "type": "float",
+      "used_in_levels": 70,
+      "description": "玩家基地血量（challenge_02 用 100000 = 几乎无敌；level_29 用 0.0001）"
+    },
+    {
+      "order": 11,
+      "name": "EnemyBaseSize",
+      "type": "float",
+      "used_in_levels": 70,
+      "description": "敌方基地血量"
+    },
+    {
+      "order": 12,
+      "name": "InitialNectar",
+      "type": "float",
+      "used_in_levels": 71,
+      "description": "开局蜜露"
+    },
+    {
+      "order": 13,
+      "name": "NectarOnPaths",
+      "type": "float",
+      "used_in_levels": 70,
+      "description": "开局散落在路径上的蜜露"
+    },
+    {
+      "order": 14,
+      "name": "AirDefenseLevel",
+      "type": "0..7",
+      "used_in_levels": 0,
+      "description": "空袭等级（关卡里都用 Script sp 动态改，顶层几乎不写）"
+    },
+    {
+      "order": 15,
+      "name": "TravelDistance",
+      "type": "float",
+      "used_in_levels": 15,
+      "description": "rescue 护送距离"
+    },
+    {
+      "order": 16,
+      "name": "ObjectiveHint",
+      "type": "文本键",
+      "used_in_levels": 15,
+      "description": "rescue 关的目标补充说明"
+    },
+    {
+      "order": 17,
+      "name": "Description",
+      "type": "文本键",
+      "used_in_levels": 69,
+      "description": "简报正文"
+    },
+    {
+      "order": 18,
+      "name": "WinText",
+      "type": "文本键",
+      "used_in_levels": 46,
+      "description": "胜利文案"
+    },
+    {
+      "order": 19,
+      "name": "LoseText",
+      "type": "文本键",
+      "used_in_levels": 46,
+      "description": "失败文案"
+    },
+    {
+      "order": 20,
+      "name": "Music",
+      "type": "枚举",
+      "used_in_levels": 71,
+      "description": "ggg/ss/mg/hard/end/title/RR/jy/grass/desert/mushrooms/ccc"
+    },
+    {
+      "order": 21,
+      "name": "OriginalName",
+      "type": "字符串",
+      "used_in_levels": 0,
+      "description": "编辑器“另存为”时记录原文件名；71 个关卡都没用"
+    }
+  ],
+  "world_capacity": {
+    "world_01": {
+      "sides": [
+        0,
+        1
+      ],
+      "lanes_per_side": 3,
+      "starts": [
+        {
+          "name": "StartLeft0",
+          "side": 0,
+          "index": 0,
+          "connect_to": ""
+        },
+        {
+          "name": "StartLeft1",
+          "side": 0,
+          "index": 1,
+          "connect_to": ""
+        },
+        {
+          "name": "StartLeft2",
+          "side": 0,
+          "index": 2,
+          "connect_to": ""
+        },
+        {
+          "name": "StartRight0",
+          "side": 1,
+          "index": 0,
+          "connect_to": ""
+        },
+        {
+          "name": "StartRight1",
+          "side": 1,
+          "index": 1,
+          "connect_to": ""
+        },
+        {
+          "name": "StartRight2",
+          "side": 1,
+          "index": 2,
+          "connect_to": ""
+        }
+      ]
+    },
+    "world_02": {
+      "sides": [
+        0,
+        1
+      ],
+      "lanes_per_side": 4,
+      "starts": [
+        {
+          "name": "start",
+          "side": 0,
+          "index": 0,
+          "connect_to": ""
+        },
+        {
+          "name": "start1",
+          "side": 0,
+          "index": 1,
+          "connect_to": ""
+        },
+        {
+          "name": "start2",
+          "side": 0,
+          "index": 2,
+          "connect_to": ""
+        },
+        {
+          "name": "start3",
+          "side": 0,
+          "index": 3,
+          "connect_to": ""
+        },
+        {
+          "name": "start4",
+          "side": 1,
+          "index": 0,
+          "connect_to": ""
+        },
+        {
+          "name": "start5",
+          "side": 1,
+          "index": 1,
+          "connect_to": ""
+        },
+        {
+          "name": "start6",
+          "side": 1,
+          "index": 2,
+          "connect_to": ""
+        },
+        {
+          "name": "start7",
+          "side": 1,
+          "index": 3,
+          "connect_to": ""
+        }
+      ]
+    },
+    "world_03": {
+      "sides": [
+        0,
+        1
+      ],
+      "lanes_per_side": 2,
+      "starts": [
+        {
+          "name": "Start",
+          "side": 0,
+          "index": 0,
+          "connect_to": ""
+        },
+        {
+          "name": "Start1",
+          "side": 0,
+          "index": 1,
+          "connect_to": ""
+        },
+        {
+          "name": "Start2",
+          "side": 1,
+          "index": 0,
+          "connect_to": ""
+        },
+        {
+          "name": "Start3",
+          "side": 1,
+          "index": 1,
+          "connect_to": ""
+        }
+      ]
+    },
+    "world_04": {
+      "sides": [
+        0,
+        1
+      ],
+      "lanes_per_side": 4,
+      "starts": [
+        {
+          "name": "start",
+          "side": 0,
+          "index": 0,
+          "connect_to": ""
+        },
+        {
+          "name": "start1",
+          "side": 1,
+          "index": 0,
+          "connect_to": ""
+        },
+        {
+          "name": "start2",
+          "side": 1,
+          "index": 1,
+          "connect_to": ""
+        },
+        {
+          "name": "start3",
+          "side": 1,
+          "index": 2,
+          "connect_to": ""
+        },
+        {
+          "name": "start4",
+          "side": 1,
+          "index": 3,
+          "connect_to": ""
+        },
+        {
+          "name": "start5",
+          "side": 0,
+          "index": 1,
+          "connect_to": ""
+        },
+        {
+          "name": "start6",
+          "side": 0,
+          "index": 2,
+          "connect_to": ""
+        },
+        {
+          "name": "start7",
+          "side": 0,
+          "index": 3,
+          "connect_to": ""
+        }
+      ]
+    },
+    "world_05": {
+      "sides": [
+        0,
+        1
+      ],
+      "lanes_per_side": 3,
+      "starts": [
+        {
+          "name": "Start",
+          "side": 0,
+          "index": 0,
+          "connect_to": ""
+        },
+        {
+          "name": "Start1",
+          "side": 0,
+          "index": 1,
+          "connect_to": ""
+        },
+        {
+          "name": "Start2",
+          "side": 0,
+          "index": 2,
+          "connect_to": ""
+        },
+        {
+          "name": "Start3",
+          "side": 1,
+          "index": 0,
+          "connect_to": ""
+        },
+        {
+          "name": "Start4",
+          "side": 1,
+          "index": 1,
+          "connect_to": ""
+        },
+        {
+          "name": "Start5",
+          "side": 1,
+          "index": 2,
+          "connect_to": ""
+        }
+      ]
+    },
+    "world_06": {
+      "sides": [
+        0,
+        1
+      ],
+      "lanes_per_side": 2,
+      "starts": [
+        {
+          "name": "Start",
+          "side": 0,
+          "index": 0,
+          "connect_to": ""
+        },
+        {
+          "name": "Start1",
+          "side": 0,
+          "index": 1,
+          "connect_to": ""
+        },
+        {
+          "name": "Start2",
+          "side": 1,
+          "index": 0,
+          "connect_to": ""
+        },
+        {
+          "name": "Start3",
+          "side": 1,
+          "index": 1,
+          "connect_to": ""
+        }
+      ]
+    },
+    "world_07": {
+      "sides": [
+        0,
+        1
+      ],
+      "lanes_per_side": 3,
+      "starts": [
+        {
+          "name": "Start",
+          "side": 0,
+          "index": 0,
+          "connect_to": ""
+        },
+        {
+          "name": "Start1",
+          "side": 0,
+          "index": 1,
+          "connect_to": ""
+        },
+        {
+          "name": "Start2",
+          "side": 0,
+          "index": 2,
+          "connect_to": ""
+        },
+        {
+          "name": "Start3",
+          "side": 1,
+          "index": 2,
+          "connect_to": ""
+        },
+        {
+          "name": "Start4",
+          "side": 1,
+          "index": 1,
+          "connect_to": ""
+        },
+        {
+          "name": "Start5",
+          "side": 1,
+          "index": 0,
+          "connect_to": ""
+        }
+      ]
+    },
+    "world_08": {
+      "sides": [
+        0,
+        1
+      ],
+      "lanes_per_side": 3,
+      "starts": [
+        {
+          "name": "Start",
+          "side": 0,
+          "index": 0,
+          "connect_to": ""
+        },
+        {
+          "name": "Start1",
+          "side": 0,
+          "index": 1,
+          "connect_to": ""
+        },
+        {
+          "name": "Start2",
+          "side": 0,
+          "index": 2,
+          "connect_to": ""
+        },
+        {
+          "name": "Start3",
+          "side": 1,
+          "index": 2,
+          "connect_to": ""
+        },
+        {
+          "name": "Start4",
+          "side": 1,
+          "index": 1,
+          "connect_to": ""
+        },
+        {
+          "name": "Start5",
+          "side": 1,
+          "index": 0,
+          "connect_to": ""
+        }
+      ]
+    },
+    "world_09": {
+      "sides": [
+        0,
+        1
+      ],
+      "lanes_per_side": 2,
+      "starts": [
+        {
+          "name": "start",
+          "side": 0,
+          "index": 0,
+          "connect_to": ""
+        },
+        {
+          "name": "start1",
+          "side": 0,
+          "index": 1,
+          "connect_to": ""
+        },
+        {
+          "name": "start2",
+          "side": 1,
+          "index": 0,
+          "connect_to": ""
+        },
+        {
+          "name": "start3",
+          "side": 1,
+          "index": 1,
+          "connect_to": ""
+        }
+      ]
+    }
+  },
+  "exe_default_templates": [
+    {
+      "offset": "0x000d6490-0x000d650c",
+      "strings": [
+        "lc 0",
+        "listmodules 0",
+        "lm 0",
+        "root",
+        "runifexists null",
+        "listproperties",
+        "setproperty null 0",
+        "sp null 0",
+        "printproperty null",
+        "pp null"
+      ],
+      "meaning": "解释器内建命令表：sp = setproperty 的别名，pp = printproperty，lc/lm = list*"
+    },
+    {
+      "offset": "0x000dca54-0x000dcb44",
+      "strings": [
+        "UnlockLevel null",
+        "BugSetup 0 null 0",
+        "Script null",
+        "SetLanes 0 0",
+        "wait 1",
+        "waituntilnectar 1",
+        "waituntilinteraction",
+        "sendenemy ant 0 null 6",
+        "sendplayer ant 0 null 6",
+        "setflow",
+        "addhint null null",
+        "removehint null",
+        "sethintfreq 20",
+        "menumode 1",
+        "setlight 0 ff000000 80808080 ffffffff 1 60 0 30 0"
+      ],
+      "meaning": "编辑器为每种命令生成的默认模板（= 权威参数个数）"
+    },
+    {
+      "offset": "0x000dc2c4-0x000dc3c4",
+      "strings": [
+        "World",
+        "NameText",
+        "Objective",
+        "IsReversed",
+        "MapX",
+        "MapY",
+        "Type",
+        "GoalNectar",
+        "RescueBug",
+        "DefenseTime",
+        "PlayerBaseSize",
+        "EnemyBaseSize",
+        "InitialNectar",
+        "NectarOnPaths",
+        "AirDefenseLevel",
+        "TravelDistance",
+        "ObjectiveHint",
+        "Description",
+        "WinText",
+        "LoseText",
+        "Music",
+        "OriginalName"
+      ],
+      "meaning": "cLevel 属性注册表（顺序即注册顺序，不在表内的 sp 键被忽略）"
+    },
+    {
+      "offset": "0x000df030",
+      "strings": [
+        "Data\\Scripts\\Levels\\*.vsc"
+      ],
+      "meaning": "关卡名单靠枚举目录，不是硬编码"
+    },
+    {
+      "offset": "0x000df064-0x000df080",
+      "strings": [
+        "NameText",
+        "MapY",
+        "MapX",
+        "Type"
+      ],
+      "meaning": "cGame 建地图按钮时读的 4 个属性"
+    },
+    {
+      "offset": "0x000daf70-0x000db1dc",
+      "strings": [
+        "Type",
+        "multibattle",
+        "GUI/map/map_button_battle",
+        "multirandom",
+        "GUI/map/map_button_random",
+        "gather",
+        "GUI/map/map_button_gather",
+        "battle",
+        "GUI/map/map_button_battle",
+        "defense",
+        "GUI/map/map_button_defense",
+        "rescue",
+        "GUI/map/map_button_rescue",
+        "challenge",
+        "GUI/map/map_button_challenge",
+        "GUI/map/map_completed",
+        "GUI_NEWCHALLENGE",
+        "GUI_NEWMISSION",
+        "GUI_STARTHEREMAP",
+        "GUI/Map/map_button_empty",
+        "GUI_LOCKED"
+      ],
+      "meaning": "地图按钮：按 Type 选贴图，未解锁显示 GUI_LOCKED/空按钮贴图"
+    },
+    {
+      "offset": "0x000d8e0c-0x000d8e50",
+      "strings": [
+        "CompleteLevel \"",
+        "UnlockLevel \"",
+        "UnlockBug \"",
+        "AddMedal ",
+        "MissionInProgress 1",
+        "MissionInProgress 0"
+      ],
+      "meaning": "profile0.vsc 的写档命令（进度/解锁/解锁虫/奖章）"
+    }
+  ],
+  "syntax_edge_cases": [
+    {
+      "file": "level_01.vsc",
+      "line": 51,
+      "issue": "Script 行引号数量 3（应为 2）",
+      "text": "Script \"sethintfreq 30\"\""
+    },
+    {
+      "file": "level_27.vsc",
+      "line": 15,
+      "issue": "BugSetup 虫名不存在：bingbangbug",
+      "text": "BugSetup 0 bingbangbug 20"
+    },
+    {
+      "file": "level_31.vsc",
+      "line": 29,
+      "issue": "缺虫名（token 左移）",
+      "text": "sendenemy  1 D_NONE 6"
+    },
+    {
+      "file": "level_31.vsc",
+      "line": 17,
+      "issue": "BugSetup 虫名为空（数量被写到了虫名位置）",
+      "text": "BugSetup 0  50"
+    }
+  ],
+  "color_and_arity_anomalies": [
+    {
+      "file": "challenge_04.vsc",
+      "value": "ffffffffff",
+      "issue": "颜色不是 8 位十六进制"
+    },
+    {
+      "file": "level_05.vsc",
+      "value": "ffffffffff",
+      "issue": "颜色不是 8 位十六进制"
+    },
+    {
+      "file": "level_21.vsc",
+      "value": "ffffffffff",
+      "issue": "颜色不是 8 位十六进制"
+    }
+  ],
+  "unlock_semantics": {
+    "rule": "关卡文件里的 UnlockLevel X 表示 X 是本关的前置",
+    "evidence": [
+      "profile0.vsc 初始只 UnlockLevel level_01 / multi_01，而这两个词恰好是唯一没有 UnlockLevel 行的文件",
+      "level_NN 几乎都写 UnlockLevel level_(NN-1)，正读=从 01 到 31 的单向链",
+      "level_15/16/17 与 level_18 的汇聚结构只能按前置解释",
+      "exe cProfile 同时有 CompleteLevel 与 UnlockLevel 两套写档串"
+    ],
+    "roots": [
+      "level_01",
+      "mainmenu_01",
+      "multi_01"
+    ],
+    "terminal": [
+      "challenge_01",
+      "challenge_02",
+      "challenge_03",
+      "challenge_04",
+      "challenge_05",
+      "level_31",
+      "mainmenu_01",
+      "multi_01",
+      "multi_02",
+      "multi_03",
+      "multi_04",
+      "multi_05",
+      "multi_06",
+      "multi_07",
+      "multi_08",
+      "multi_09",
+      "multir_01",
+      "multir_02",
+      "multir_03",
+      "multir_04",
+      "multir_05",
+      "multir_06",
+      "multir_07",
+      "multir_08",
+      "multir_09",
+      "rescue_04",
+      "rescue_15"
+    ],
+    "n_edges": 98,
+    "cycles": [],
+    "unreachable": [],
+    "edges": [
+      {
+        "prereq": "level_06",
+        "level": "challenge_01"
+      },
+      {
+        "prereq": "level_14",
+        "level": "challenge_02"
+      },
+      {
+        "prereq": "level_13",
+        "level": "challenge_03"
+      },
+      {
+        "prereq": "level_21",
+        "level": "challenge_04"
+      },
+      {
+        "prereq": "level_20",
+        "level": "challenge_05"
+      },
+      {
+        "prereq": "level_01",
+        "level": "level_02"
+      },
+      {
+        "prereq": "level_02",
+        "level": "level_03"
+      },
+      {
+        "prereq": "rescue_01",
+        "level": "level_03"
+      },
+      {
+        "prereq": "level_03",
+        "level": "level_04"
+      },
+      {
+        "prereq": "rescue_02",
+        "level": "level_04"
+      },
+      {
+        "prereq": "level_04",
+        "level": "level_05"
+      },
+      {
+        "prereq": "level_05",
+        "level": "level_06"
+      },
+      {
+        "prereq": "rescue_03",
+        "level": "level_06"
+      },
+      {
+        "prereq": "level_06",
+        "level": "level_07"
+      },
+      {
+        "prereq": "level_07",
+        "level": "level_08"
+      },
+      {
+        "prereq": "level_08",
+        "level": "level_09"
+      },
+      {
+        "prereq": "rescue_05",
+        "level": "level_09"
+      },
+      {
+        "prereq": "level_09",
+        "level": "level_10"
+      },
+      {
+        "prereq": "rescue_06",
+        "level": "level_10"
+      },
+      {
+        "prereq": "level_10",
+        "level": "level_11"
+      },
+      {
+        "prereq": "level_11",
+        "level": "level_12"
+      },
+      {
+        "prereq": "rescue_07",
+        "level": "level_12"
+      },
+      {
+        "prereq": "level_12",
+        "level": "level_13"
+      },
+      {
+        "prereq": "rescue_08",
+        "level": "level_13"
+      },
+      {
+        "prereq": "level_12",
+        "level": "level_14"
+      },
+      {
+        "prereq": "rescue_08",
+        "level": "level_14"
+      },
+      {
+        "prereq": "level_13",
+        "level": "level_15"
+      },
+      {
+        "prereq": "level_14",
+        "level": "level_15"
+      },
+      {
+        "prereq": "rescue_09",
+        "level": "level_15"
+      },
+      {
+        "prereq": "level_13",
+        "level": "level_16"
+      },
+      {
+        "prereq": "level_14",
+        "level": "level_16"
+      },
+      {
+        "prereq": "rescue_09",
+        "level": "level_16"
+      },
+      {
+        "prereq": "level_13",
+        "level": "level_17"
+      },
+      {
+        "prereq": "level_14",
+        "level": "level_17"
+      },
+      {
+        "prereq": "rescue_09",
+        "level": "level_17"
+      },
+      {
+        "prereq": "level_15",
+        "level": "level_18"
+      },
+      {
+        "prereq": "level_16",
+        "level": "level_18"
+      },
+      {
+        "prereq": "level_17",
+        "level": "level_18"
+      },
+      {
+        "prereq": "rescue_10",
+        "level": "level_18"
+      },
+      {
+        "prereq": "level_18",
+        "level": "level_19"
+      },
+      {
+        "prereq": "rescue_11",
+        "level": "level_19"
+      },
+      {
+        "prereq": "level_19",
+        "level": "level_20"
+      },
+      {
+        "prereq": "level_20",
+        "level": "level_21"
+      },
+      {
+        "prereq": "level_21",
+        "level": "level_22"
+      },
+      {
+        "prereq": "rescue_12",
+        "level": "level_22"
+      },
+      {
+        "prereq": "level_22",
+        "level": "level_23"
+      },
+      {
+        "prereq": "rescue_13",
+        "level": "level_23"
+      },
+      {
+        "prereq": "level_23",
+        "level": "level_24"
+      },
+      {
+        "prereq": "rescue_14",
+        "level": "level_24"
+      },
+      {
+        "prereq": "level_24",
+        "level": "level_25"
+      },
+      {
+        "prereq": "level_25",
+        "level": "level_26"
+      },
+      {
+        "prereq": "level_26",
+        "level": "level_27"
+      },
+      {
+        "prereq": "level_27",
+        "level": "level_28"
+      },
+      {
+        "prereq": "level_28",
+        "level": "level_29"
+      },
+      {
+        "prereq": "rescue_16",
+        "level": "level_30"
+      },
+      {
+        "prereq": "level_30",
+        "level": "level_31"
+      },
+      {
+        "prereq": "level_02",
+        "level": "multi_02"
+      },
+      {
+        "prereq": "level_07",
+        "level": "multi_03"
+      },
+      {
+        "prereq": "level_03",
+        "level": "multi_04"
+      },
+      {
+        "prereq": "level_17",
+        "level": "multi_05"
+      },
+      {
+        "prereq": "level_16",
+        "level": "multi_06"
+      },
+      {
+        "prereq": "level_05",
+        "level": "multi_07"
+      },
+      {
+        "prereq": "level_13",
+        "level": "multi_08"
+      },
+      {
+        "prereq": "level_21",
+        "level": "multi_09"
+      },
+      {
+        "prereq": "rescue_06",
+        "level": "multir_01"
+      },
+      {
+        "prereq": "level_02",
+        "level": "multir_02"
+      },
+      {
+        "prereq": "rescue_06",
+        "level": "multir_02"
+      },
+      {
+        "prereq": "level_07",
+        "level": "multir_03"
+      },
+      {
+        "prereq": "rescue_06",
+        "level": "multir_03"
+      },
+      {
+        "prereq": "level_03",
+        "level": "multir_04"
+      },
+      {
+        "prereq": "rescue_06",
+        "level": "multir_04"
+      },
+      {
+        "prereq": "level_17",
+        "level": "multir_05"
+      },
+      {
+        "prereq": "rescue_06",
+        "level": "multir_05"
+      },
+      {
+        "prereq": "level_16",
+        "level": "multir_06"
+      },
+      {
+        "prereq": "rescue_06",
+        "level": "multir_06"
+      },
+      {
+        "prereq": "level_05",
+        "level": "multir_07"
+      },
+      {
+        "prereq": "rescue_06",
+        "level": "multir_07"
+      },
+      {
+        "prereq": "level_13",
+        "level": "multir_08"
+      },
+      {
+        "prereq": "rescue_06",
+        "level": "multir_08"
+      },
+      {
+        "prereq": "level_21",
+        "level": "multir_09"
+      },
+      {
+        "prereq": "rescue_06",
+        "level": "multir_09"
+      },
+      {
+        "prereq": "level_01",
+        "level": "rescue_01"
+      },
+      {
+        "prereq": "level_02",
+        "level": "rescue_02"
+      },
+      {
+        "prereq": "rescue_01",
+        "level": "rescue_02"
+      },
+      {
+        "prereq": "level_04",
+        "level": "rescue_03"
+      },
+      {
+        "prereq": "level_05",
+        "level": "rescue_04"
+      },
+      {
+        "prereq": "level_07",
+        "level": "rescue_05"
+      },
+      {
+        "prereq": "level_08",
+        "level": "rescue_06"
+      },
+      {
+        "prereq": "level_09",
+        "level": "rescue_07"
+      },
+      {
+        "prereq": "level_10",
+        "level": "rescue_08"
+      },
+      {
+        "prereq": "level_12",
+        "level": "rescue_09"
+      },
+      {
+        "prereq": "level_13",
+        "level": "rescue_10"
+      },
+      {
+        "prereq": "level_14",
+        "level": "rescue_11"
+      },
+      {
+        "prereq": "level_16",
+        "level": "rescue_12"
+      },
+      {
+        "prereq": "level_19",
+        "level": "rescue_13"
+      },
+      {
+        "prereq": "level_21",
+        "level": "rescue_14"
+      },
+      {
+        "prereq": "level_25",
+        "level": "rescue_15"
+      },
+      {
+        "prereq": "level_29",
+        "level": "rescue_16"
+      }
+    ]
+  }
+}

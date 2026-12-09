@@ -1,0 +1,5 @@
+sp NameText BUGNAME_BEETLEHEROTICK
+sp Priority 103
+sp Priority 65
+sp Price 45
+sp ReloadTime 240

@@ -1,0 +1,130 @@
+sp World world_02
+sp NameText LEVELNAME_02
+sp Objective LEVELOBJ_DESTROY
+sp Description LEVELDESC_02
+sp WinText LEVELWIN_02
+sp LoseText LEVELLOSE_02
+sp IsReversed 0
+UnlockLevel level_01
+sp MapX 100
+sp MapY 200
+sp Type battle
+sp PlayerBaseSize 1
+sp EnemyBaseSize 3
+sp InitialNectar 0
+sp NectarOnPaths 4
+SetLanes 0 0
+SetLanes 0 1
+SetLanes 0 2
+SetLanes 0 3
+SetLanes 1 0
+SetLanes 1 1
+SetLanes 1 2
+SetLanes 1 3
+BugSetup 0 jan 50
+BugSetup 0 jlittlebeetl 50
+Script "sendplayer stagbeetle 2 L2_1 5"
+Script "wait 15"
+Script "sendenemy jrhinobeetl 2 L2_2 5"
+Script "wait 20"
+Script "sendenemy jan 0"
+Script "wait 18"
+Script "sendenemy jan 1"
+Script "wait 22"
+Script "sendenemy jan 2"
+Script "wait 13"
+Script "sendenemy jan 3"
+Script "wait 13"
+Script "sendenemy jan 0"
+Script "wait 18"
+Script "sendenemy jlittlebeetl 1"
+Script "wait 17"
+Script "sendenemy jlittlebeetl 2"
+Script "wait 16"
+Script "sendenemy jan 3"
+Script "wait 18"
+Script "sendenemy jlittlebeetl 0"
+Script "wait 14"
+Script "sendenemy jlittlebeetl 1"
+Script "wait 21"
+Script "sendenemy jan 2"
+Script "wait 19"
+Script "sendenemy jan 3"
+Script "wait 18"
+Script "sendenemy jlittlebeetl 0"
+Script "wait 25"
+Script "sendenemy jlittlebeetl 1"
+Script "wait 18"
+Script "sendenemy jan 2"
+Script "wait 17"
+Script "sendenemy jlittlebeetl 3"
+Script "wait 25"
+Script "sendenemy jlittlebeetl 0"
+Script "wait 14"
+Script "sendenemy jan 1"
+Script "wait 20"
+Script "sendenemy jan 2"
+Script "wait 23"
+Script "sendenemy jan 3"
+Script "wait 15"
+Script "sendenemy jlittlebeetl 0"
+Script "wait 16"
+Script "sendenemy jan 1"
+Script "wait 25"
+Script "sendenemy jan 2"
+Script "wait 23"
+Script "sendenemy jan 3"
+Script "wait 12"
+Script "sendenemy jan 0"
+Script "wait 21"
+Script "sendenemy jan 1"
+Script "wait 17"
+Script "sendenemy jan 2"
+Script "wait 23"
+Script "sendenemy jlittlebeetl 3"
+Script "wait 20"
+Script "sendenemy jan 0"
+Script "wait 25"
+Script "sendenemy jlittlebeetl 1"
+Script "wait 25"
+Script "sendenemy jan 2"
+Script "wait 16"
+Script "sendenemy jan 3"
+Script "wait 24"
+Script "sendenemy jlittlebeetl 0"
+Script "wait 20"
+Script "sendenemy jan 1"
+Script "wait 12"
+Script "sendenemy jan 2"
+Script "wait 18"
+Script "sendenemy jan 3"
+Script "wait 24"
+Script "sendenemy jan 0"
+Script "wait 15"
+Script "sendenemy jlittlebeetl 1"
+Script "wait 14"
+Script "sendenemy jan 2"
+Script "wait 21"
+Script "sendenemy jan 3"
+Script "wait 20"
+Script "sendenemy jan 0"
+Script "wait 15"
+Script "sendenemy jlittlebeetl 1"
+Script "wait 21"
+Script "sendenemy jan 2"
+Script "wait 22"
+Script "sendenemy jlittlebeetl 3"
+Script "wait 16"
+Script "sendenemy jlittlebeetl 0"
+Script "wait 16"
+Script "sendenemy jlittlebeetl 1"
+Script "wait 15"
+Script "sendenemy jlittlebeetl 2"
+Script "wait 25"
+Script "sendenemy jlittlebeetl 3"
+Script "wait 23"
+Script "sendenemy jan 0"
+Script "wait 23"
+Script "sendenemy jan 1"
+setlight 0 ff202040 20404080 ffffffff 0.2 130 0 0 150
+sp Music JX

@@ -1,0 +1,30 @@
+﻿# BugBits 兵种中文名映射（面板显示用，编辑器可改）
+# 格式：英文类型名  中文显示名
+ant                工蚁
+militant           兵蚁
+bee                蜜蜂
+wildbee            野生黄蜂
+caterpillar        毛虫
+poisonpillar       剧毒柱状虫
+littlebeetle       小型甲虫
+stinkbug           臭虫
+rhinobeetle        犀角甲虫
+toxicbug           剧毒虫
+stagbeetle         锹形甲虫
+wasp               胡蜂
+bigbangbug         炸弹虫
+spider             蜘蛛
+bomberbee          炸弹蜜蜂
+waterbeetle        水甲虫
+giantwaterbeetle   大型水甲虫
+beetlehero         甲虫英雄
+toxichero          剧毒虫英雄
+wasphero           胡蜂英雄
+beetlehero_tick    甲虫王者
+toxichero_tick     剧毒虫王者
+wasphero_tick      胡蜂王者
+jingying1          甲虫精英
+luzhang            哨兵拦截者
+tick               扁虱
+jan                半机械蚁
+

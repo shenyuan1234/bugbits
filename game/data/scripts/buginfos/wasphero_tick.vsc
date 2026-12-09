@@ -1,0 +1,5 @@
+sp NameText BUGNAME_WASPHEROTICK
+sp Priority 102
+sp Priority 67
+sp Price 45
+sp ReloadTime 240

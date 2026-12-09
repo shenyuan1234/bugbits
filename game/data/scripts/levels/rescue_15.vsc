@@ -1,0 +1,7 @@
+UnlockLevel level_25
+sp InitialNectar -9999999999999999
+sp MapX 0
+sp MapY 0
+sp Type rescue
+sp Music ccc
+setlight 0 ff502050 20302030 ffffffff 0.2 130 0 0 200

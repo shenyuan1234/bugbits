@@ -1,0 +1,106 @@
+sp World world_01
+sp NameText LEVELNAME_LEVEL_01_1
+sp Objective LEVELOBJ_LEVEL_01_2
+sp Description LEVELDESC_LEVEL_01_1
+sp WinText LEVELWIN_LEVEL_01_2
+sp LoseText LEVELLOSE_LEVEL_01_1
+sp IsReversed 0
+sp MapX 100
+sp MapY 100
+sp Type battle
+sp GoalNectar 
+sp PlayerBaseSize 10
+sp EnemyBaseSize 5
+sp InitialNectar 0
+sp NectarOnPaths 0
+SetLanes 0 0
+SetLanes 0 1
+SetLanes 0 2
+sp Music JX
+setlight 0 ffffd5ea 20303060 ff6868ff 0.7 10 0 0 180
+BugSetup 1 jan 10
+Script "sendenemy jan 1 L1_1 3"
+Script "wait 8"
+Script "sendplayer militant 1 L1_2 3"
+Script "wait 15"
+Script "sendplayer littlebeetle 1 L1_3 5"
+Script "wait 6"
+Script "sendenemy jan 0"
+Script "wait 15"
+Script "sendenemy jan 1"
+Script "wait 17"
+Script "sendenemy jan 2"
+Script "wait 17"
+Script "sendenemy jan 0"
+Script "wait 23"
+Script "sendenemy jan 1"
+Script "wait 18"
+Script "sendenemy jan 2"
+Script "wait 23"
+Script "sendenemy jan 0"
+Script "wait 18"
+Script "sendenemy jan 1"
+Script "wait 17"
+Script "sendenemy jan 2"
+Script "wait 18"
+Script "sendenemy jan 0"
+Script "wait 15"
+Script "sendenemy jan 1"
+Script "wait 24"
+Script "sendenemy jan 2"
+Script "wait 18"
+Script "sendenemy jan 0"
+Script "wait 25"
+Script "sendenemy jan 1"
+Script "wait 16"
+Script "sendenemy jan 2"
+Script "wait 20"
+Script "sendenemy jan 0"
+Script "wait 17"
+Script "sendenemy jan 1"
+Script "wait 25"
+Script "sendenemy jan 2"
+Script "wait 21"
+Script "sendenemy jan 0"
+Script "wait 21"
+Script "sendenemy jan 1"
+Script "wait 17"
+Script "sendenemy jan 2"
+Script "wait 22"
+Script "sendenemy jan 0"
+Script "wait 18"
+Script "sendenemy jan 1"
+Script "wait 15"
+Script "sendenemy jan 2"
+Script "wait 17"
+Script "sendenemy jan 0"
+Script "wait 17"
+Script "sendenemy jan 1"
+Script "wait 24"
+Script "sendenemy jan 2"
+Script "wait 23"
+Script "sendenemy jan 0"
+Script "wait 21"
+Script "sendenemy jan 1"
+Script "wait 21"
+Script "sendenemy jan 2"
+Script "wait 22"
+Script "sendenemy jan 0"
+Script "wait 20"
+Script "sendenemy jan 1"
+Script "wait 22"
+Script "sendenemy jan 2"
+Script "wait 20"
+Script "sendenemy jan 0"
+Script "wait 16"
+Script "sendenemy jan 1"
+Script "wait 20"
+Script "sendenemy jan 2"
+Script "wait 17"
+Script "sendenemy jan 0"
+Script "wait 16"
+Script "sendenemy jan 1"
+Script "wait 15"
+Script "sendenemy jan 2"
+Script "wait 24"
+Script "sendenemy jan 0"
