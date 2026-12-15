@@ -211,6 +211,12 @@ class MapCanvas(tk.Canvas):
             x, y = self.to_world(ev.x, ev.y)
             m.add_command(label='在这里新增路点',
                           command=lambda: self.page.add_waypoint(x, y))
+            m.add_command(label='在这里新增花朵',
+                          command=lambda: self.page.add_flower('flower', x, y))
+            m.add_command(label='在这里新增莲花',
+                          command=lambda: self.page.add_flower('lotus', x, y))
+            m.add_command(label='在这里新增仙人掌',
+                          command=lambda: self.page.add_flower('cactus', x, y))
         m.tk_popup(ev.x_root, ev.y_root)
         self.context_menu = m
 
@@ -263,6 +269,12 @@ class WorldsPage(Page):
         ttk.Button(bar, text='还原本篇', command=self.restore_current).pack(side='right', padx=3)
         ttk.Button(bar, text='保存本篇', command=self.save_current,
                    style='Accent.TButton').pack(side='right', padx=3)
+        ttk.Button(bar, text='新增仙人掌',
+                   command=lambda: self.add_flower('cactus')).pack(side='right', padx=3)
+        ttk.Button(bar, text='新增莲花',
+                   command=lambda: self.add_flower('lotus')).pack(side='right', padx=3)
+        ttk.Button(bar, text='新增花朵',
+                   command=lambda: self.add_flower('flower')).pack(side='right', padx=3)
         ttk.Button(bar, text='新增路点', command=lambda: self.add_waypoint()).pack(
             side='right', padx=3)
         self.var_tex = tk.BooleanVar(value=False)
@@ -491,7 +503,12 @@ class WorldsPage(Page):
         self.ent_lst.delete(0, 'end')
         order = {'START': 0, 'WAYPOINT': 1, 'FLOWER': 2, 'LIGHT': 3, 'STATIC': 4}
         for e in sorted(self.entities, key=lambda x: (order.get(x.cls, 9), x.name)):
-            self.ent_lst.insert('end', '%s %s' % (ENTITY_CN.get(e.cls, e.cls), e.name))
+            label = '%s %s' % (ENTITY_CN.get(e.cls, e.cls), e.name)
+            if e.cls == 'FLOWER':
+                fl = e.props.get('FlowerType')
+                ft = int(float(fl.value)) if fl is not None else 1
+                label += '  [%s]' % {1: '花朵', 2: '莲花', 3: '仙人掌'}.get(ft, '类型%d' % ft)
+            self.ent_lst.insert('end', label)
         self._ent_sorted = sorted(self.entities, key=lambda x: (order.get(x.cls, 9), x.name))
 
     def _pick_from_list(self):
@@ -576,41 +593,77 @@ class WorldsPage(Page):
             self.dirty.add(self.cur)
 
     # ------------------------------------------------------------------ 增删
-    def add_waypoint(self, x=None, y=None):
+    #: 花类实体预设：key -> (FlowerType, 名字前缀, 中文名)
+    FLOWER_PRESETS = {
+        'flower': (1.0, 'flower', '花朵'),
+        'lotus': (2.0, 'lotus', '莲花'),
+        'cactus': (3.0, 'cactus', '仙人掌'),
+    }
+
+    def _center_world(self):
+        cw = max(self.canvas.winfo_width(), 10)
+        ch = max(self.canvas.winfo_height(), 10)
+        return self.canvas.to_world(cw // 2, ch // 2)
+
+    def add_entity_at(self, cls, prefix, extra_props=None, x=None, y=None,
+                      extra_lines=None):
+        """在指定位置插入一个实体（SpawnEntity + 属性块）。"""
         if not self.cur:
-            return
+            return None
         doc = self.docs[self.cur]
-        n = 0
         existing = {e.name for e in self.entities}
-        while 'waypoint_%d' % n in existing:
+        n = 0
+        while '%s_%d' % (prefix, n) in existing:
             n += 1
-        name = 'waypoint_%d' % n
-        if x is None:
-            x = self.canvas.to_world(self.canvas.winfo_width() // 2,
-                                     self.canvas.winfo_height() // 2)[0]
-            y = self.canvas.to_world(self.canvas.winfo_width() // 2,
-                                     self.canvas.winfo_height() // 2)[1]
+        name = '%s_%d' % (prefix, n)
+        if x is None or y is None:
+            x, y = self._center_world()
         z = 0.0
         eol = doc.lines[0].eol
-        # SpawnEntity 行插到最后一个 SpawnEntity 之后
+
         idx = 0
         for i, ln in enumerate(doc.lines):
             if ln.kind == 'cmd' and ln.tokens and ln.tokens[0][0] == 'SpawnEntity':
                 idx = i + 1
-        doc.lines.insert(idx, SLine('SpawnEntity "%s" "WAYPOINT"' % name, eol))
-        # 块追加到文件末尾
-        block = ['> "%s"' % name, '\tsp "Position" %0.10f %0.10f %0.10f' % (x, y, z),
-                 '\tsp "Direction" 0.0000000000 1.0000000000 0.0000000000',
-                 '\tsp "Water" 0.0000000000', '<', '']
+        doc.lines.insert(idx, SLine('SpawnEntity "%s" "%s"' % (name, cls), eol))
+
+        # 按引擎序列化习惯：属性按字母序输出
+        props = {
+            'Direction': '0.0000000000 1.0000000000 0.0000000000',
+            'Position': '%0.10f %0.10f %0.10f' % (x, y, z),
+        }
+        for k, v in (extra_props or []):
+            props[k] = '%0.10f' % v
+        block = ['> "%s"' % name]
+        for k in sorted(props):
+            block.append('\tsp "%s" %s' % (k, props[k]))
+        for ln in (extra_lines or []):
+            block.append(ln)
+        block += ['<', '']
         for t in block:
             doc.lines.append(SLine(t, eol))
+
         doc._reindex()
         self.dirty.add(self.cur)
         self.parse_entities(doc)
         self.canvas.set_entities(self.entities)
         self.refresh_list()
         self.set_bounds_from_entities()
-        self.status.ok('新增路点 %s' % name)
+        return name
+
+    def add_waypoint(self, x=None, y=None):
+        name = self.add_entity_at('WAYPOINT', 'waypoint', x=x, y=y,
+                                  extra_props=[('Water', 0.0)])
+        if name:
+            self.status.ok('新增路点 %s' % name)
+
+    def add_flower(self, kind, x=None, y=None):
+        """kind: flower / lotus / cactus"""
+        ftype, prefix, cn = self.FLOWER_PRESETS[kind]
+        name = self.add_entity_at('FLOWER', prefix, x=x, y=y,
+                                  extra_props=[('FlowerType', ftype)])
+        if name:
+            self.status.ok('新增%s %s（类型 %d）' % (cn, name, int(ftype)))
 
     def delete_entity(self, e):
         if not self.cur or e is None:

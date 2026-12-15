@@ -92,6 +92,7 @@ class ModelsPage(Page):
             ('整体旋转 Z', self.dlg_rotate, 'TButton'),
             ('整体缩放 x', self.dlg_scale, 'Gold.TButton'),
             ('导出 OBJ', self.export_obj, 'Accent.TButton'),
+            ('导入 OBJ（转 v3d）', lambda: self.app.show_page('convert'), 'Accent.TButton'),
         ]
         for text, cmd, style in specs:
             ttk.Button(bar, text=text, command=cmd, style=style).pack(
@@ -622,7 +623,7 @@ class ModelsPage(Page):
     def _confirm(self, desc):
         return messagebox.askyesno(
             '确认修改模型',
-            '%s\n\n这会改写游戏模型文件：\n%s\n\n保存前会自动把原版备份到 _backup，确定继续？'
+            '%s\n\n这会改写游戏模型文件：\n%s\n\n保存前会自动把原版备份到 _备份，确定继续？'
             % (desc, self.cur_path), parent=self)
 
     def _save_and_reload(self, action):
@@ -809,7 +810,7 @@ class ModelsPage(Page):
         lf.pack(side='left', fill='both', expand=True)
         sb = tk.Scrollbar(lf)
         sb.pack(side='right', fill='y')
-        lb = tk.Listbox(lf, bg=PANEL2, fg=FG, selectbackground='#2d6cd6',
+        lb = tk.Listbox(lf, bg=PANEL2, fg=FG, selectbackground=kit.SELECT_BG,
                         relief='flat', font=FONT_SM, yscrollcommand=sb.set,
                         activestyle='none', exportselection=False)
         lb.pack(side='left', fill='both', expand=True)

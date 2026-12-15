@@ -2,9 +2,12 @@
 """BugBits 完全编辑器 —— 路径发现、备份与安全写盘。
 
 所有写操作都遵守三条规则：
-  1. 写前把**原始版本**（首次修改时）存到 _backup\\_orig\\<相对路径>；
-  2. 写前把**当前版本**存到 _backup\\<文件名>.<时间戳>.bak；
+  1. 写前把**原始版本**（首次修改时）存到 _备份\\_orig\\<相对路径>；
+  2. 写前把**当前版本**存到 _备份\\<文件名>.<时间戳>.bak；
   3. 先写 .tmp 再 os.replace，避免半截文件把游戏搞坏。
+
+1.98 起所有备份都统一放在游戏根目录的 **_备份** 文件夹里（旧的 _backup 仍然兼容读取，
+新写入一律进 _备份）。手动「备份当前数据」的快照放在 _备份\\快照\\<时间>_<标签>\\。
 
 兼容原则：**不假定任何固定文件名 / 固定文件数量**。
 目录里只要有 .exe 就认为是游戏目录，主程序由使用者选择。
@@ -15,7 +18,8 @@ import shutil
 import time
 import hashlib
 
-BACKUP_DIRNAME = '_backup'
+BACKUP_DIRNAME = '_备份'
+LEGACY_BACKUP_DIRNAME = '_backup'
 ORIG_DIRNAME = '_orig'
 
 #: 认定的可执行文件扩展名（.exe 优先；个别改版把主程序做成 .bin，作为后备）
@@ -295,15 +299,105 @@ def appdata_dir():
     return os.path.join(base, 'AlderGames', 'BugBits')
 
 
-def profile_paths():
-    d = appdata_dir()
-    if not os.path.isdir(d):
-        return []
+_PROFILE_MARKERS = (
+    b'PlayerName', b'TotalEssence', b'MissionInProgress',
+)
+
+
+def is_profile_file(path):
+    """粗判一个 .vsc 是不是存档：含有存档专属键名即可。"""
+    try:
+        if not os.path.isfile(path) or os.path.getsize(path) > 8 * 1024 * 1024:
+            return False
+        with open(path, 'rb') as f:
+            head = f.read(256 * 1024)
+    except OSError:
+        return False
+    return any(m in head for m in _PROFILE_MARKERS)
+
+
+def _scan_profiles_in(d, deep=False):
     out = []
-    for n in sorted(os.listdir(d)):
-        if n.lower().endswith('.vsc') and n.lower().startswith('profile'):
-            out.append(os.path.join(d, n))
+    if not os.path.isdir(d):
+        return out
+    try:
+        names = os.listdir(d)
+    except OSError:
+        return out
+    for n in names:
+        p = os.path.join(d, n)
+        if os.path.isfile(p) and n.lower().endswith('.vsc'):
+            if is_profile_file(p):
+                out.append(p)
+        elif deep and os.path.isdir(p):
+            out += _scan_profiles_in(p, deep=False)
     return out
+
+
+def profile_dirs(game_dir=None):
+    """所有可能放存档的目录（去重，存在的才算）。"""
+    dirs = []
+    app = os.environ.get('APPDATA') or ''
+    loc = os.environ.get('LOCALAPPDATA') or ''
+    for base in (app, loc):
+        if base:
+            d = os.path.join(base, 'AlderGames', 'BugBits')
+            if d not in dirs:
+                dirs.append(d)
+            # 有些改版把存档放进 AlderGames 下的其它子目录
+            ag = os.path.join(base, 'AlderGames')
+            if os.path.isdir(ag):
+                try:
+                    for n in os.listdir(ag):
+                        q = os.path.join(ag, n)
+                        if os.path.isdir(q) and q not in dirs:
+                            dirs.append(q)
+                except OSError:
+                    pass
+    if game_dir:
+        for sub in ('', 'saves', 'save', 'data', 'data\\saves'):
+            q = os.path.join(game_dir, sub) if sub else game_dir
+            if os.path.isdir(q) and q not in dirs:
+                dirs.append(q)
+    return [d for d in dirs if os.path.isdir(d)]
+
+
+def profile_paths(game_dir=None):
+    """找出所有存档文件。
+
+    1.98 起做了更宽的扫描：APPDATA / LOCALAPPDATA 下 AlderGames 的所有子目录，
+    以及游戏目录下的若干常见位置；文件名不再限定 profile*，只要内容像存档就收。
+    """
+    seen = set()
+    out = []
+    for d in profile_dirs(game_dir):
+        for p in _scan_profiles_in(d):
+            k = os.path.normcase(os.path.abspath(p))
+            if k in seen:
+                continue
+            seen.add(k)
+            out.append(p)
+    out.sort(key=lambda x: (os.path.normcase(os.path.dirname(x)),
+                            os.path.basename(x).lower()))
+    return out
+
+
+def profile_nickname(path):
+    """从存档里取 PlayerName（取不到就返回空串）。"""
+    try:
+        with open(path, 'rb') as f:
+            raw = f.read(2 * 1024 * 1024)
+    except OSError:
+        return ''
+    text = raw.decode('latin-1', 'ignore')
+    import re as _re
+    m = _re.search(r'(?im)^\s*sp\s+"PlayerName"\s+"(.*?)"\s*$', text)
+    if m:
+        return m.group(1)
+    m = _re.search(r'(?im)^\s*sp\s+PlayerName\s+(\S+)', text)
+    if m:
+        return m.group(1).strip('"')
+    return ''
 
 
 def config_path():
@@ -324,6 +418,8 @@ class Backup:
         self.root = root
         self.backup_dir = os.path.join(root, BACKUP_DIRNAME)
         self.orig_dir = os.path.join(self.backup_dir, ORIG_DIRNAME)
+        self.legacy_dir = os.path.join(root, LEGACY_BACKUP_DIRNAME)
+        self.legacy_orig_dir = os.path.join(self.legacy_dir, ORIG_DIRNAME)
 
     def _ensure(self, d):
         os.makedirs(d, exist_ok=True)
@@ -413,24 +509,43 @@ class Backup:
         return True
 
     def list_backups(self):
-        if not os.path.isdir(self.backup_dir):
-            return []
         out = []
-        for n in os.listdir(self.backup_dir):
-            p = os.path.join(self.backup_dir, n)
-            if os.path.isfile(p) and n.lower().endswith('.bak'):
-                out.append((os.path.getmtime(p), p))
+        for d in (self.backup_dir, self.legacy_dir):
+            if not os.path.isdir(d):
+                continue
+            try:
+                names = os.listdir(d)
+            except OSError:
+                continue
+            for n in names:
+                p = os.path.join(d, n)
+                if os.path.isfile(p) and n.lower().endswith('.bak'):
+                    out.append((os.path.getmtime(p), p))
         out.sort(reverse=True)
         return [p for _, p in out]
 
     def list_originals(self):
-        if not os.path.isdir(self.orig_dir):
-            return []
         out = []
-        for dp, dn, fns in os.walk(self.orig_dir):
-            for fn in fns:
-                out.append(os.path.join(dp, fn))
+        for d in (self.orig_dir, self.legacy_orig_dir):
+            if not os.path.isdir(d):
+                continue
+            for dp, dn, fns in os.walk(d):
+                for fn in fns:
+                    out.append(os.path.join(dp, fn))
         return sorted(out)
+
+    def orig_rel(self, orig_file):
+        """orig 文件相对它所属的 _orig 目录的路径（兼容旧 _backup）。"""
+        for d in (self.orig_dir, self.legacy_orig_dir):
+            try:
+                inside = os.path.commonpath(
+                    [os.path.abspath(orig_file), os.path.abspath(d)]).lower() \
+                    == os.path.abspath(d).lower()
+            except ValueError:
+                inside = False
+            if inside:
+                return os.path.relpath(orig_file, d)
+        return os.path.basename(orig_file)
 
 
 def sha256(path):

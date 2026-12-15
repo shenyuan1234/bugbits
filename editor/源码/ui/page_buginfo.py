@@ -193,7 +193,7 @@ class BugInfoPage(Page):
 
         tk.Label(right_col, text='游戏内显示', bg=PANEL, fg=ACCENT,
                  font=FONT_UI_B, anchor='w').pack(fill='x')
-        self.thumb = kit.ImageView(right_col, size=(112, 112), bg='#0b0d12')
+        self.thumb = kit.ImageView(right_col, size=(112, 112), bg=kit.CANVAS_BG)
         self.thumb.placeholder = '（无按钮图片）'
         self.thumb.pack(anchor='w', pady=(4, 2))
         self.lbl_img = tk.Label(right_col, text='', bg=PANEL, fg=MUTED,
@@ -211,9 +211,9 @@ class BugInfoPage(Page):
         self.txt.configure(state='disabled')
         self.txt.bind('<MouseWheel>', lambda e: self._txt_wheel(e))
 
-        self.warn = tk.Frame(grid, bg='#3a1d22', padx=10, pady=6)
-        self.warn_lbl = tk.Label(self.warn, text='', bg='#3a1d22',
-                                 fg='#ffb3ba', font=FONT_SM, justify='left',
+        self.warn = tk.Frame(grid, bg=kit.WARN_BG, padx=10, pady=6)
+        self.warn_lbl = tk.Label(self.warn, text='', bg=kit.WARN_BG,
+                                 fg=kit.WARN_FG, font=FONT_SM, justify='left',
                                  anchor='w', wraplength=780)
         self.warn_lbl.pack(fill='x')
         self.warn.grid(row=2, column=0, columnspan=2, sticky='ew', pady=(8, 0))
@@ -231,9 +231,9 @@ class BugInfoPage(Page):
             self.tbl.heading(cid, text=_title, anchor='w',
                              command=lambda c=cid: self.sort_by(c))
         self.tbl.column('unit', anchor='w')
-        self.tbl.tag_configure('conflict', background='#4a3a10',
-                               foreground='#ffd89a')
-        self.tbl.tag_configure('nobuild', foreground='#ff8f98')
+        self.tbl.tag_configure('conflict', background=kit.NOTICE_BG,
+                               foreground=kit.NOTICE_FG)
+        self.tbl.tag_configure('nobuild', foreground=kit.ERR)
         self.tbl.tag_configure('empty', foreground=ERR)
         self.tbl.bind('<<TreeviewSelect>>', self._on_table_pick)
 

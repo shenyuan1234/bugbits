@@ -157,7 +157,7 @@ class AuraPage(Page):
         if not messagebox.askyesno('安装扩展', '会修改主程序（自动备份），继续？'):
             return
         try:
-            aura.install_style_ext(self.exe, os.path.join(self.paths.root, '_backup', 'exe'))
+            aura.install_style_ext(self.exe, os.path.join(self.paths.root, '_备份', 'exe'))
         except Exception as e:
             messagebox.showerror('安装失败', str(e))
             return
@@ -165,7 +165,7 @@ class AuraPage(Page):
         self.status.ok('扩展已安装')
 
     def restore(self):
-        d = os.path.join(self.paths.root, '_backup', 'exe')
+        d = os.path.join(self.paths.root, '_备份', 'exe')
         if not os.path.isdir(d):
             messagebox.showinfo('没有备份', '还没有备份。')
             return
@@ -234,7 +234,7 @@ class AuraPage(Page):
             miss = aura.styles_missing(self.exe)
             if miss:
                 aura.install_style_ext(
-                    self.exe, os.path.join(self.paths.root, '_backup', 'exe'))
+                    self.exe, os.path.join(self.paths.root, '_备份', 'exe'))
                 self._refresh_state()
                 self.status.ok('已补写风格 %s 的代码块'
                                % ', '.join(str(x) for x in miss))
@@ -243,7 +243,7 @@ class AuraPage(Page):
             return
         try:
             aura.write_custom_units(self.exe, self.units,
-                                    os.path.join(self.paths.root, '_backup', 'exe'))
+                                    os.path.join(self.paths.root, '_备份', 'exe'))
         except Exception as e:
             messagebox.showerror('写入失败', str(e))
             return

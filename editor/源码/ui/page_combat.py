@@ -9,6 +9,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 
 from app import Page
+from ui import kit
 from ui.kit import BG, PANEL, PANEL2, FG, MUTED, GOLD, DIM, OK, ERR, FONT_UI, FONT_SM, FONT_UI_B
 
 AURA_TYPES = {
@@ -169,8 +170,8 @@ class CombatPage(Page):
         style.configure('Combat.Treeview', background=PANEL, fieldbackground=PANEL,
                         foreground=FG, rowheight=26, borderwidth=0)
         style.configure('Combat.Treeview.Heading', background=PANEL, foreground=GOLD)
-        style.map('Combat.Treeview', background=[('selected', '#2b4a6b')],
-                  foreground=[('selected', '#ffffff')])
+        style.map('Combat.Treeview', background=[('selected', kit.SEL)],
+                  foreground=[('selected', FG)])
 
         self.tree = ttk.Treeview(left, columns=[c[0] for c in COLS],
                                  show='headings', height=14, style='Combat.Treeview')
@@ -231,14 +232,14 @@ class CombatPage(Page):
             tk.Label(right, text=label, bg=PANEL, fg=MUTED, font=FONT_SM,
                      anchor='w').pack(fill='x', padx=16, pady=(8 if i == 0 else 2, 0))
             var = tk.StringVar()
-            ent = tk.Entry(right, textvariable=var, bg='#101820', fg=FG,
+            ent = tk.Entry(right, textvariable=var, bg=kit.INPUT_BG, fg=FG,
                            insertbackground=FG, relief='flat', font=FONT_UI)
             ent.pack(fill='x', padx=16, ipady=4)
             self.fields[k] = var
 
         tk.Label(right, text='单位类型', bg=PANEL, fg=MUTED, font=FONT_SM,
                  anchor='w').pack(fill='x', padx=16, pady=(12, 0))
-        tk.Entry(right, textvariable=self.var_name, bg='#101820', fg=FG,
+        tk.Entry(right, textvariable=self.var_name, bg=kit.INPUT_BG, fg=FG,
                  insertbackground=FG, relief='flat', font=FONT_UI).pack(
             fill='x', padx=16, ipady=4)
 

@@ -17,9 +17,7 @@ from ui.kit import BG, PANEL, PANEL2, BORDER, FG, MUTED, DIM, ACCENT, GOLD, OK, 
 LEVEL_TYPES = ['battle', 'gather', 'defense', 'challenge', 'rescue', 'multibattle', 'menu']
 TYPE_CN = {'battle': '战斗', 'gather': '采集', 'defense': '防守', 'challenge': '挑战',
            'rescue': '救援', 'multibattle': '多人对战', 'menu': '菜单'}
-TYPE_COLOR = {'battle': '#ff7b7b', 'gather': '#ffd166', 'defense': '#7bd0ff',
-              'challenge': '#c792ea', 'rescue': '#7ce38b', 'multibattle': '#ffa94d',
-              'menu': '#8b93a7'}
+TYPE_COLOR = kit.type_colors()
 
 LEVEL_TEXT_LABEL = {'NameText': '关卡名', 'Description': '描述',
                     'Objective': '目标', 'ObjectiveHint': '提示',
@@ -137,6 +135,8 @@ class LevelsPage(Page):
         tk.Entry(bar, textvariable=self.q, bg=PANEL2, fg=FG, insertbackground=FG,
                  relief='flat', width=16).pack(side='left', padx=6, ipady=4)
         self.q.trace_add('write', lambda *a: self.fill_list())
+        ttk.Button(bar, text='地图位置…', command=self.open_map_window).pack(
+            side='left', padx=(10, 0))
         ttk.Button(bar, text='去文件中编辑', command=self.open_in_editor).pack(
             side='right', padx=3)
         ttk.Button(bar, text='新建关卡…', command=self.new_level,
@@ -450,7 +450,7 @@ class LevelsPage(Page):
         tk.Label(head, text=lid + '.vsc', bg=BG, fg=DIM, font=FONT_SM).pack(
             side='left', padx=(10, 0), pady=(6, 0))
         t = doc.get('Type', '')
-        tk.Label(head, text=' ' + TYPE_CN.get(t, t) + ' ', bg='#252b38',
+        tk.Label(head, text=' ' + TYPE_CN.get(t, t) + ' ', bg=kit.CHIP_BG,
                  fg=TYPE_COLOR.get(t, MUTED), font=FONT_SM).pack(side='left',
                                                                  padx=(12, 0), pady=(6, 0))
         tk.Label(head, text='世界 ' + doc.get('World', '?'), bg=BG, fg=MUTED,
@@ -501,7 +501,7 @@ class LevelsPage(Page):
                     ent.bind('<Return>',
                              lambda e, ff=k, vv=sv: self._commit_row_text(ff, vv))
                     kl = tk.Label(row, text=(doc.get(k, '') or '（无键）'), bg=PANEL,
-                                  fg='#7aa2c8', font=('Consolas', 8), width=24, anchor='w')
+                                  fg=kit.LINK_FG, font=('Consolas', 8), width=24, anchor='w')
                     kl.pack(side='left', padx=(6, 0))
                     self._row_key_labels[k] = kl
                     ttk.Button(row, text='＋台词键',
@@ -516,18 +516,55 @@ class LevelsPage(Page):
         self._build_bugsetup(cols, doc, row)
         self._build_lanes(cols, doc, row)
         self._build_unlocks(cols, doc, row + 1)
-        self._build_script(cols, doc, row + 1, colspan=2)
-        self._build_light(cols, doc, row + 2)
+        self._build_script(cols, doc, row + 2, colspan=2)
+        self._build_light(cols, doc, row + 3)
 
         warns = self.check(doc)
         if warns:
-            box = tk.Frame(self.holder, bg='#3a2a15', padx=10, pady=6)
+            box = tk.Frame(self.holder, bg=kit.NOTICE_BG, padx=10, pady=6)
             box.pack(fill='x', pady=(6, 0))
             for w in warns:
-                tk.Label(box, text='! ' + w, bg='#3a2a15', fg='#ffd89a', font=FONT_SM,
+                tk.Label(box, text='! ' + w, bg=kit.NOTICE_BG, fg=kit.NOTICE_FG, font=FONT_SM,
                          anchor='w').pack(fill='x')
 
+    # ------------------------------------------------------------------ 地图窗口
+    def open_map_window(self):
+        """单独的大窗口打开关卡位置图（背景用 map_bg_hires.vtx）。"""
+        try:
+            from ui.map_window import LevelMapWindow
+            win = getattr(self, '_map_win', None)
+            if win is not None:
+                try:
+                    if win.winfo_exists():
+                        win.lift()
+                        win.refresh()
+                        return
+                except Exception:
+                    pass
+            self._map_win = LevelMapWindow(self, self)
+        except Exception as e:
+            messagebox.showerror('地图窗口', str(e))
+
+    def map_switch(self, lid):
+        """地图窗口点到某个圆点：切换关卡。"""
+        if lid == self.cur:
+            return
+        try:
+            if lid in self._view:
+                i = self._view.index(lid)
+                self.lst.selection_clear(0, 'end')
+                self.lst.selection_set(i)
+                self.lst.activate(i)
+                self.lst.see(i)
+        except Exception:
+            pass
+        self.show(lid)
+
+    def _map_click(self, lid):
+        self.map_switch(lid)
+
     # ------------------------------------------------------------------ 场景光
+
     def _build_light(self, parent, doc, row):
         card = kit.Card(parent, '场景光', 'setlight：过渡秒数 + 3 个颜色 + 强度 + 4 个数值')
         card.grid(row=row, column=0, columnspan=2, sticky='nsew', pady=5)
@@ -972,7 +1009,16 @@ class LevelsPage(Page):
     def _refresh_unlocks(self):
         self.lb_unlock.delete(0, 'end')
         for u in self.unlocks:
-            self.lb_unlock.insert('end', u + ('  （不存在）' if u not in self.ids else ''))
+            if u not in self.ids:
+                self.lb_unlock.insert('end', u + '  （不存在）')
+                continue
+            nm = ''
+            try:
+                nm = common.lang_text(self.paths,
+                                      self.docs[u].get('NameText', ''), '') or ''
+            except Exception:
+                nm = ''
+            self.lb_unlock.insert('end', '%s  %s' % (u, nm))
 
     def _add_unlock(self):
         u = self.v_unlock.get()
@@ -1095,7 +1141,7 @@ class LevelsPage(Page):
 
         lane_txt = '车道：%s（来自本关 SetLanes，共 %d 条）' % (
             ', '.join(str(x) for x in lanes), len(lanes))
-        tk.Label(dlg, text=lane_txt, bg=BG, fg='#7aa2c8', font=FONT_SM).grid(
+        tk.Label(dlg, text=lane_txt, bg=BG, fg=kit.LINK_FG, font=FONT_SM).grid(
             row=7, column=0, columnspan=2, padx=12, pady=(8, 0), sticky='w')
         tk.Label(dlg, text='每波只出一个：sendenemy <单位> <车道>，'
                            '车道按上面顺序轮换',
@@ -1308,7 +1354,7 @@ class LevelsPage(Page):
             return
         if not messagebox.askyesno(
                 '删除关卡',
-                '要删除关卡 %s 吗？\n\n文件会先备份到 _backup\\deleted\\，可以手动恢复。'
+                '要删除关卡 %s 吗？\n\n文件会先备份到 _备份\\deleted\\，可以手动恢复。'
                 % self.cur):
             return
         p = os.path.join(self.paths.levels, self.cur + '.vsc')
@@ -1330,7 +1376,7 @@ class LevelsPage(Page):
 
     def _backup_deleted(self, path):
         import time as _t
-        d = os.path.join(self.paths.root, '_backup', 'deleted')
+        d = os.path.join(self.paths.root, '_备份', 'deleted')
         os.makedirs(d, exist_ok=True)
         dst = os.path.join(d, '%s.%s.bak' % (
             os.path.basename(path), _t.strftime('%Y%m%d_%H%M%S')))
@@ -1513,7 +1559,7 @@ class ScriptDialog(tk.Toplevel):
         # setflow 专用说明
         if cmd.lower() == 'setflow':
             tip = tk.Frame(self.body, bg=PANEL, highlightthickness=1,
-                           highlightbackground='#2b4a6b')
+                           highlightbackground=kit.ACCENT_DK)
             tip.pack(fill='x', pady=(10, 0))
             lines = [
                 '格式：setflow <组号> <每波数量> <间隔秒> <首波延迟秒>',

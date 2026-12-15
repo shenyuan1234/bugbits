@@ -180,11 +180,11 @@ def chars_path(game_dir):
 
 
 def backup_dir(game_dir):
-    return os.path.join(game_dir, '_backup')
+    return os.path.join(game_dir, '_备份')
 
 
 def make_backup(path, tag='lang4'):
-    bdir = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(path))), '_backup')
+    bdir = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(path))), '_备份')
     os.makedirs(bdir, exist_ok=True)
     name = '%s.%s.bak' % (tag, time.strftime('%Y%m%d_%H%M%S'))
     dst = os.path.join(bdir, name)

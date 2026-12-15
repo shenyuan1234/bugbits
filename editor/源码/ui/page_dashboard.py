@@ -135,7 +135,7 @@ class DashboardPage(Page):
             '不检查文件完整性和数量，任何改版都能直接打开。',
             '主程序不要求固定文件名：目录里有 .exe 就行，多个时你自己选。',
             '单位、关卡、世界、贴图的数量与名字都从目录里读，改版多了少了都正常。',
-            '所有保存都会先把原文件备份到 _backup，随时可以还原。',
+            '所有保存都会先把原文件备份到 _备份，随时可以还原。',
         ]
         for s in notes:
             line = tk.Frame(txt, bg=PANEL)
@@ -234,5 +234,5 @@ class DashboardPage(Page):
                     p = os.path.join(d, f)
                     self.backup.ensure_original(p)
                     n += 1
-        self.status.ok('已备份 %d 个脚本的原始版本到 _backup\\_orig' % n)
+        self.status.ok('已备份 %d 个脚本的原始版本到 _备份\\_orig' % n)
         self.refresh()

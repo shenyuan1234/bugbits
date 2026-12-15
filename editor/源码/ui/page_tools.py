@@ -40,7 +40,7 @@ class ToolsPage(Page):
         body.columnconfigure(1, weight=1)
         body.rowconfigure(0, weight=1)
 
-        c1 = kit.Card(body, '时间戳备份', '_backup\\*.bak')
+        c1 = kit.Card(body, '时间戳备份', '_备份\\*.bak')
         c1.grid(row=0, column=0, sticky='nsew', padx=(0, 6))
         tvf, self.tv_bak = kit.make_tree(
             c1.content, [('t', '时间'), ('n', '文件')], {'t': 168, 'n': 300}, height=16)
@@ -50,7 +50,7 @@ class ToolsPage(Page):
         ttk.Button(bf, text='还原选中', command=self.restore_selected).pack(side='left')
         ttk.Button(bf, text='删除选中', command=self.delete_selected).pack(side='left', padx=6)
 
-        c2 = kit.Card(body, '原版文件', '_backup\\_orig')
+        c2 = kit.Card(body, '原版文件', '_备份\\_orig')
         c2.grid(row=0, column=1, sticky='nsew', padx=(6, 0))
         tvf2, self.tv_orig = kit.make_tree(
             c2.content, [('n', '文件'), ('s', '大小')], {'n': 340, 's': 90}, height=16)
@@ -59,6 +59,23 @@ class ToolsPage(Page):
         bf2.pack(fill='x', pady=(6, 0))
         ttk.Button(bf2, text='还原选中', command=self.restore_orig_selected).pack(side='left')
         tk.Label(bf2, text='原版只在第一次修改前写入，不会被覆盖',
+                 bg=PANEL, fg=DIM, font=FONT_SM).pack(side='left', padx=10)
+
+        from core.snapshots import SnapshotStore
+        cs = kit.Card(body, '手动快照', '_备份\\快照\\<时间>_<标签>')
+        cs.grid(row=1, column=0, columnspan=2, sticky='nsew', pady=(10, 0))
+        tvf3, self.tv_snap = kit.make_tree(
+            cs.content, [('t', '时间'), ('n', '名称'), ('c', '文件数')],
+            {'t': 160, 'n': 420, 'c': 80}, height=7)
+        tvf3.pack(fill='both', expand=True)
+        bf3 = tk.Frame(cs.content, bg=PANEL)
+        bf3.pack(fill='x', pady=(6, 0))
+        ttk.Button(bf3, text='还原选中快照', command=self.restore_snapshot_selected,
+                   style='Accent.TButton').pack(side='left')
+        ttk.Button(bf3, text='删除选中快照',
+                   command=self.delete_snapshot_selected).pack(side='left', padx=6)
+        ttk.Button(bf3, text='刷新快照', command=self.refresh_snapshots).pack(side='left')
+        tk.Label(bf3, text='每页顶部都有「备份当前数据 / 还原备份…」',
                  bg=PANEL, fg=DIM, font=FONT_SM).pack(side='left', padx=10)
 
         c3 = kit.Card(self, '检查结果')
@@ -83,10 +100,56 @@ class ToolsPage(Page):
         self.tv_orig.delete(*self.tv_orig.get_children())
         self._origs = self.backup.list_originals()
         for i, p in enumerate(self._origs):
-            rel = os.path.relpath(p, self.backup.orig_dir)
+            rel = self.backup.orig_rel(p)
             self.tv_orig.insert('', 'end', iid=str(i),
                                 values=[rel, '%.1f KB' % (os.path.getsize(p) / 1024.0)],
                                 tags=('odd' if i % 2 else 'even',))
+        self.refresh_snapshots()
+
+    # ------------------------------------------------------------------
+    def refresh_snapshots(self):
+        try:
+            from core.snapshots import SnapshotStore
+            self._snaps = SnapshotStore(self.backup).list()
+        except Exception:
+            self._snaps = []
+        self.tv_snap.delete(*self.tv_snap.get_children())
+        for i, inf in enumerate(self._snaps):
+            self.tv_snap.insert('', 'end', iid=str(i),
+                                values=[inf['time'], inf['label'], inf['count']],
+                                tags=('odd' if i % 2 else 'even',))
+
+    def _sel_snap(self):
+        s = self.tv_snap.selection()
+        if not s:
+            return None
+        return self._snaps[int(s[0])]
+
+    def restore_snapshot_selected(self):
+        inf = self._sel_snap()
+        if not inf:
+            return
+        if not messagebox.askyesno(
+                '还原快照',
+                '用快照「%s」（%s）里的 %d 个文件覆盖当前数据？\n\n'
+                '还原前会自动把当前状态再备份一次。'
+                % (inf['label'], inf['time'], inf['count'])):
+            return
+        from core.snapshots import SnapshotStore
+        n = SnapshotStore(self.backup).restore(inf)
+        self.refresh_backups()
+        self.status.ok('已还原 %d 个文件' % n)
+
+    def delete_snapshot_selected(self):
+        inf = self._sel_snap()
+        if not inf:
+            return
+        if not messagebox.askyesno('删除快照', '删除快照「%s」（%s）？'
+                                   % (inf['label'], inf['time'])):
+            return
+        from core.snapshots import SnapshotStore
+        SnapshotStore(self.backup).delete(inf)
+        self.refresh_snapshots()
 
     def open_backup(self):
         os.makedirs(self.backup.backup_dir, exist_ok=True)
@@ -157,7 +220,7 @@ class ToolsPage(Page):
                     return p
             except OSError:
                 pass
-        rel = os.path.relpath(orig_path, self.backup.orig_dir)
+        rel = self.backup.orig_rel(orig_path)
         if rel.startswith('_external'):
             return os.path.join(gamepaths.appdata_dir(),
                                 os.path.basename(orig_path))
@@ -166,12 +229,16 @@ class ToolsPage(Page):
     def restore_fonts(self):
         """把字体图集/.vfm 还原到某次字库改造之前（默认最近一次）。"""
         import glob
-        dirs = sorted(glob.glob(os.path.join(self.backup.backup_dir, 'font_heiti_*')))
-        dirs += sorted(glob.glob(os.path.join(self.backup.backup_dir, 'font_20*')))
+        dirs = []
+        for bd in (self.backup.backup_dir, getattr(self.backup, 'legacy_dir', '')):
+            if not bd or not os.path.isdir(bd):
+                continue
+            dirs += sorted(glob.glob(os.path.join(bd, 'font_heiti_*')))
+            dirs += sorted(glob.glob(os.path.join(bd, 'font_20*')))
         if not dirs:
             messagebox.showinfo('没有字库备份', '还没有字库备份。')
             return
-        d = dirs[-1]
+        d = sorted(dirs)[-1]
         names = ', '.join(sorted(os.path.basename(x) for x in
                                  glob.glob(os.path.join(d, '*'))))
         if not messagebox.askyesno(
@@ -203,7 +270,7 @@ class ToolsPage(Page):
                 '把当前目录里的 %d 个字全部重绘成黑体？\n\n'
                 '· 统一基线，标点会落在正确高度\n'
                 '· 4 倍超采样，边缘平滑\n'
-                '· 会先备份到 _backup\\font_heiti_*\n\n'
+                '· 会先备份到 _备份\\font_heiti_*\n\n'
                 '大约需要 5~10 秒。' % n):
             return
         self.status.info('正在重绘 %d 个字形…' % n)
@@ -223,7 +290,7 @@ class ToolsPage(Page):
             messagebox.showinfo('没有原版', '还没有任何原版备份。')
             return
         if not messagebox.askyesno('全部还原', '把 %d 个文件全部还原成原始版本？\n'
-                                   '（当前版本会先备份到 _backup）' % n):
+                                   '（当前版本会先备份到 _备份）' % n):
             return
         ok = 0
         import shutil

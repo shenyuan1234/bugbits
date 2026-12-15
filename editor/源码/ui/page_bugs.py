@@ -268,10 +268,10 @@ class BugsPage(Page):
 
         warns = self.check_unit(doc)
         if warns:
-            box = tk.Frame(self.holder, bg='#3a1d22', padx=10, pady=6)
+            box = tk.Frame(self.holder, bg=kit.WARN_BG, padx=10, pady=6)
             box.pack(fill='x', pady=(8, 0))
             for w in warns:
-                tk.Label(box, text='! ' + w, bg='#3a1d22', fg='#ffb3ba',
+                tk.Label(box, text='! ' + w, bg=kit.WARN_BG, fg=kit.WARN_FG,
                          font=FONT_SM, anchor='w').pack(fill='x')
 
     def check_unit(self, doc):
@@ -394,7 +394,7 @@ class BugsPage(Page):
         want = self.v_aura.get()
         vstyle = next((k for k, v in AURA_STYLES.items() if v == want), 0)
         cstyle = next((k for k, v in AURA_CUSTOM.items() if v == want), 0)
-        bak = os.path.join(self.paths.root, '_backup', 'exe')
+        bak = os.path.join(self.paths.root, '_备份', 'exe')
         try:
             # 先从两个表里都移除
             old_v = [e for e in aura.read_entries(exe) if e[0] != bid]
@@ -757,7 +757,7 @@ class BugsPage(Page):
                 '删除单位',
                 '要删除单位 %s 吗？\n\n'
                 '会删除 bugs/%s.vsc 和 buginfos/%s.vsc，\n'
-                '文件先备份到 _backup\\deleted\\。' % (self.cur, self.cur, self.cur)):
+                '文件先备份到 _备份\\deleted\\。' % (self.cur, self.cur, self.cur)):
             return
         P = self.paths
         targets = [os.path.join(P.bugs, self.cur + '.vsc'),
@@ -779,7 +779,7 @@ class BugsPage(Page):
 
     def _backup_deleted(self, path):
         import time as _t
-        d = os.path.join(self.paths.root, '_backup', 'deleted')
+        d = os.path.join(self.paths.root, '_备份', 'deleted')
         os.makedirs(d, exist_ok=True)
         dst = os.path.join(d, '%s.%s.bak' % (
             os.path.basename(path), _t.strftime('%Y%m%d_%H%M%S')))

@@ -122,7 +122,7 @@ class FontSet(object):
         """把缓存中的图集写回磁盘（并备份一次）。"""
         bdir = None
         if backup:
-            bdir = os.path.join(self.game_dir, '_backup',
+            bdir = os.path.join(self.game_dir, '_备份',
                                 'font_' + time.strftime('%Y%m%d_%H%M%S'))
             os.makedirs(bdir, exist_ok=True)
             for name, _ in FONT_FILES:
@@ -182,7 +182,7 @@ class FontSet(object):
             return [], len(self.free_slots())
         # 备份
         if backup:
-            bdir = os.path.join(self.game_dir, '_backup',
+            bdir = os.path.join(self.game_dir, '_备份',
                                 'font_recycle_' + time.strftime('%Y%m%d_%H%M%S'))
             os.makedirs(bdir, exist_ok=True)
             shutil.copy2(self.chars_path, os.path.join(bdir, 'lang4_chars.vsc'))

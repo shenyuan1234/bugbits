@@ -12,11 +12,27 @@ if __name__ == '__main__' and not getattr(sys, 'frozen', False):
 
 from core import gamepaths
 from ui import kit
+
+# v2.00：先按设置切好主题 / 色盲 / 皮肤，再导入颜色名——页面模块之后 import
+# ui.kit 时拿到的就是当前主题的颜色。
+try:
+    _ui_set = gamepaths.load_settings()
+    kit.configure(theme=_ui_set.get('theme', 'dark'),
+                  colorblind=bool(_ui_set.get('colorblind')),
+                  skin=_ui_set.get('skin', 'flat'),
+                  rainbow=_ui_set.get('rainbow', True))
+except Exception:
+    kit.configure('dark')
+
+from ui import backup_ui
 from ui.kit import BG, NAV, PANEL, PANEL2, BORDER, FG, MUTED, DIM, ACCENT, GOLD, \
     OK, ERR, FONT_UI, FONT_UI_B, FONT_SM, FONT_TITLE
 
+# 1.98-2：所有弹出窗口统一放大一倍、并出现在呼出按钮（鼠标）附近
+tk.Toplevel = kit.BigToplevel
+
 APP_TITLE = 'Bugbits 完全编辑器'
-APP_VER = 'v1.93'
+APP_VER = 'v2.00'
 APP_AUTHOR = 'Mz_梦泽&蓝色大肥鱼🐳_DSH'
 
 
@@ -38,26 +54,29 @@ PAGES = [
     ('dashboard', '总览', '游戏信息 / 主程序 / 一键备份', 'ui.page_dashboard', 'DashboardPage'),
     ('bugs', '单位', '虫子数值、动画、音效、模型', 'ui.page_bugs', 'BugsPage'),
     ('buginfo', '图鉴', '商店价格、解锁顺位、按键图片', 'ui.page_buginfo', 'BugInfoPage'),
-    ('levels', '关卡', '关卡配置、初始虫、剧本、解锁链', 'ui.page_levels', 'LevelsPage'),
+    ('levels', '关卡', '关卡配置、地图位置可视化、前置关卡', 'ui.page_levels', 'LevelsPage'),
     ('worlds', '世界', '地图路径、出生点、道具、雾与相机', 'ui.page_worlds', 'WorldsPage'),
     ('terrain', '地形', '地表高度雕刻（画笔抬升 / 压低 / 平整）', 'ui.page_terrain', 'TerrainPage'),
     ('models', '模型', 'v3d 模型预览、导出 OBJ、整体变换', 'ui.page_models', 'ModelsPage'),
+    ('convert', '模型转换', 'OBJ ⇄ V3D 互转 + 模型替换', 'ui.page_convert', 'ConvertPage'),
     ('textures', '贴图', '贴图的浏览、导出与替换', 'ui.page_textures', 'TexturesPage'),
     ('audio', '音频', '音乐与音效的试听与替换', 'ui.page_audio', 'AudioPage'),
     ('text', '文本', '语言文本批量编辑 + 新字自动入字库', 'ui.page_text', 'TextPage'),
-    ('save', '存档', '解锁关卡 / 解锁单位 / 改统计', 'ui.page_save', 'SavePage'),
+    ('save', '存档', '存档选择 / 一键通关 / 成就·香精', 'ui.page_save', 'SavePage'),
     ('cheats', '作弊', '检测游戏 / 关卡数值 / 一键解锁', 'ui.page_cheats', 'CheatsPage'),
     ('combat', '战斗属性', '单位暴击 / 吸血 / 光环（需 d3d9.dll）', 'ui.page_combat', 'CombatPage'),
     ('aura', '光圈', '单位出场光圈、公告文本与颜色', 'ui.page_aura', 'AuraPage'),
     ('tools', '工具', '备份管理、一键还原、引用检查', 'ui.page_tools', 'ToolsPage'),
+    ('settings', '设置', '主题 / 字号 / 色盲 / 备份管理', 'ui.page_settings', 'SettingsPage'),
 ]
 
 
 def preload_pages():
     """静态 import 一次，保证 PyInstaller 能把页面模块打进 exe。"""
     from ui import (page_dashboard, page_bugs, page_buginfo, page_levels,  # noqa: F401
-                    page_worlds, page_terrain, page_models, page_aura, page_textures,
-                    page_audio, page_text, page_save, page_tools, page_cheats, page_combat)
+                    page_worlds, page_terrain, page_models, page_convert, page_aura,
+                    page_textures, page_audio, page_text, page_save, page_tools,
+                    page_cheats, page_combat, page_settings)
 
 
 class Page(tk.Frame):
@@ -83,6 +102,10 @@ class Page(tk.Frame):
     def ensure(self):
         if not self._built:
             self._built = True
+            try:
+                backup_ui.install(self)
+            except Exception:
+                pass
             self.build()
             self.on_show()
 
@@ -91,6 +114,33 @@ class Page(tk.Frame):
         parent = parent or self
         box = tk.Frame(parent, bg=BG)
         box.pack(fill='x', padx=22, pady=(18, 6))
+        if kit.RAINBOW:
+            try:
+                if kit.SKIN == 'game':
+                    ww = self.winfo_toplevel().winfo_width()
+                    w = max(700, min(1800, (ww or 1600) - 214 - 60))
+                    hh = max(64, int(kit.font_px(20) * 3.0))
+                    lab = kit.RainbowLabel(box, self.title, pt=20, bg=BG,
+                                           strip='top.png', width=w, height=hh,
+                                           subtitle=self.subtitle, sub_pt=9)
+                else:
+                    lab = kit.RainbowLabel(box, self.title, pt=20, bg=BG,
+                                           subtitle=self.subtitle, sub_pt=9)
+                lab.pack(anchor='w')
+                return box
+            except Exception:
+                pass
+        if kit.SKIN == 'game':
+            try:
+                from PIL import ImageTk
+                ww = self.winfo_toplevel().winfo_width()
+                w = max(700, min(1800, (ww or 1600) - 214 - 60))
+                im = kit.banner_image(self.title, self.subtitle, width=w, height=64)
+                self._hdr_photo = ImageTk.PhotoImage(im)
+                tk.Label(box, image=self._hdr_photo, bg=BG, bd=0).pack(anchor='w')
+                return box
+            except Exception:
+                pass
         tk.Label(box, text=self.title, bg=BG, fg=FG, font=FONT_TITLE,
                  anchor='w').pack(anchor='w')
         if self.subtitle:
@@ -112,6 +162,19 @@ class Page(tk.Frame):
 class App(tk.Tk):
     def __init__(self):
         tk.Tk.__init__(self)
+        try:
+            self._ui = gamepaths.load_settings()
+        except Exception:
+            self._ui = {}
+        # 总体字号：换算成 Tk 的 point→pixel 缩放，全局（含硬编码字号）一起变
+        try:
+            fs = float(self._ui.get('font_scale', 1.0) or 1.0)
+            fs = max(0.7, min(1.6, fs))
+            if abs(fs - 1.0) > 0.01:
+                base = float(self.tk.call('tk', 'scaling'))
+                self.tk.call('tk', 'scaling', base * fs)
+        except Exception:
+            pass
         self.title('%s %s  ·  作者 %s' % (APP_TITLE, APP_VER, APP_AUTHOR))
         self.geometry('1340x860')
         self.minsize(1100, 720)
@@ -137,6 +200,7 @@ class App(tk.Tk):
         self.nav_buttons = {}
         self._build_nav()
 
+        self.bind('<F11>', lambda e: self.toggle_fullscreen())
         self.after(80, self._boot)
 
     # ---------------------------------------------------------------- 顶栏
@@ -147,10 +211,33 @@ class App(tk.Tk):
         top.columnconfigure(2, weight=1)
         left = tk.Frame(top, bg=NAV)
         left.grid(row=0, column=0, sticky='w', padx=(16, 0), pady=8)
-        tk.Label(left, text='🐞', bg=NAV, fg=GOLD, font=('Segoe UI Emoji', 15)).pack(
-            side='left')
-        tk.Label(left, text=APP_TITLE, bg=NAV, fg=FG,
-                 font=('SimHei', 13, 'bold')).pack(side='left', padx=(8, 6))
+        badge = None
+        if kit.SKIN == 'game':
+            try:
+                from PIL import ImageTk
+                im = kit.skin_asset('logo.png')
+                if im is not None:
+                    nh = 46
+                    nw = max(1, int(im.width * nh / float(im.height)))
+                    self._top_badge = ImageTk.PhotoImage(im.resize((nw, nh)))
+                    badge = tk.Label(left, image=self._top_badge, bg=NAV, bd=0)
+                    badge.pack(side='left', padx=(0, 8))
+            except Exception:
+                badge = None
+        if badge is None:
+            tk.Label(left, text='🐞', bg=NAV, fg=GOLD,
+                     font=('Segoe UI Emoji', 15)).pack(side='left')
+        ttl = None
+        if kit.RAINBOW:
+            try:
+                ttl = kit.RainbowLabel(left, APP_TITLE, pt=13, bg=NAV,
+                                       mode='flame')
+                ttl.pack(side='left', padx=(8, 6))
+            except Exception:
+                ttl = None
+        if ttl is None:
+            tk.Label(left, text=APP_TITLE, bg=NAV, fg=FG,
+                     font=('SimHei', 13, 'bold')).pack(side='left', padx=(8, 6))
         tk.Label(left, text=APP_VER, bg=NAV, fg=DIM, font=FONT_SM).pack(
             side='left', pady=(4, 0))
         tk.Label(left, text='作者', bg=NAV, fg=DIM, font=FONT_SM).pack(
@@ -176,8 +263,22 @@ class App(tk.Tk):
             side='left', padx=4)
         ttk.Button(bf, text='重新载入', command=self.reload_all).pack(
             side='left', padx=4)
+        ttk.Button(bf, text='设置', command=lambda: self.show_page('settings')).pack(
+            side='left', padx=4)
 
     def _build_nav(self):
+        if kit.SKIN == 'game':
+            try:
+                from PIL import ImageTk
+                im = kit.skin_asset('logo.png')
+                if im is not None:
+                    nw = 190
+                    nh = max(1, int(im.height * nw / float(im.width)))
+                    self._nav_logo = ImageTk.PhotoImage(im.resize((nw, nh)))
+                    tk.Label(self.nav, image=self._nav_logo, bg=NAV).pack(
+                        pady=(10, 0))
+            except Exception:
+                pass
         tk.Label(self.nav, text=' 功能分类', bg=NAV, fg=DIM, font=FONT_SM,
                  anchor='w').pack(fill='x', pady=(14, 6), padx=10)
         for key, label, sub, mod, cls in PAGES:
@@ -191,7 +292,7 @@ class App(tk.Tk):
                           anchor='w')
             t1.pack(fill='x', padx=12, pady=(7, 0))
             short = sub if len(sub) <= 12 else sub[:11] + '…'
-            t2 = tk.Label(inner, text=short, bg=NAV, fg='#4c5364',
+            t2 = tk.Label(inner, text=short, bg=NAV, fg=kit.NAV_SUB,
                           font=('SimHei', 8), anchor='w')
             t2.pack(fill='x', padx=12, pady=(0, 7))
             self.nav_buttons[key] = dict(frame=b, stripe=stripe, inner=inner,
@@ -216,13 +317,22 @@ class App(tk.Tk):
             nb['frame'].configure(bg=bg)
             nb['inner'].configure(bg=bg)
             nb['t1'].configure(bg=bg, fg=GOLD if sel else MUTED)
-            nb['t2'].configure(bg=bg, fg='#6f7891' if sel else '#4c5364')
+            nb['t2'].configure(bg=bg, fg=kit.NAV_SUB_SEL if sel else kit.NAV_SUB)
             nb['stripe'].configure(bg=GOLD if sel else bg)
 
     # ---------------------------------------------------------------- 生命周期
     def _boot(self):
         self._apply_geometry()
         st = gamepaths.load_settings()
+        if st.get('fullscreen'):
+            self._fullscreen = True
+            try:
+                self.state('zoomed')
+            except Exception:
+                try:
+                    self.attributes('-fullscreen', True)
+                except Exception:
+                    pass
         root, exe = '', ''
         last = st.get('last_root') or ''
         if last and os.path.isdir(last) and gamepaths.Paths(last).exists():
@@ -268,6 +378,9 @@ class App(tk.Tk):
         try:
             if getattr(self, '_geom_done', False):
                 return
+            if getattr(self, '_fullscreen', False):
+                self._geom_done = True
+                return
             self._geom_done = True
             sw = self.winfo_screenwidth()
             sh = self.winfo_screenheight()
@@ -277,6 +390,36 @@ class App(tk.Tk):
             self.update_idletasks()
         except Exception:
             pass
+
+    def toggle_fullscreen(self):
+        """F11：全屏 / 还原。"""
+        try:
+            if self.state() == 'zoomed':
+                self.state('normal')
+                self._geom_done = False
+                self._apply_geometry()
+            else:
+                self.state('zoomed')
+        except Exception:
+            try:
+                self.attributes('-fullscreen',
+                                not bool(self.attributes('-fullscreen')))
+            except Exception:
+                pass
+
+    def restart_editor(self):
+        """保存设置后重启编辑器（主题 / 字号等需要重启生效）。"""
+        import subprocess
+        try:
+            if getattr(sys, 'frozen', False):
+                args = [sys.executable] + sys.argv[1:]
+            else:
+                args = [sys.executable, os.path.abspath(sys.argv[0])] + sys.argv[1:]
+            cwd = os.path.dirname(os.path.abspath(sys.argv[0]))
+            subprocess.Popen(args, cwd=cwd, close_fds=True)
+            self.destroy()
+        except Exception as e:
+            messagebox.showerror('重启失败', str(e))
 
     def set_game_dir(self, root, exe=''):
         self.paths = gamepaths.Paths(root, exe)
@@ -497,6 +640,7 @@ class App(tk.Tk):
             mod = __import__(mod_name, fromlist=[cls_name])
             cls = getattr(mod, cls_name)
             page = cls(self)
+            page.key = key
             page.title = spec[1]
             page.subtitle = spec[2]
             return page

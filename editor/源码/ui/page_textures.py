@@ -61,7 +61,7 @@ class PreviewCanvas(tk.Canvas):
 
     def __init__(self, parent, size=PREVIEW, **kw):
         tk.Canvas.__init__(self, parent, width=size[0], height=size[1],
-                           bg='#0b0d12', highlightthickness=0, bd=0, **kw)
+                           bg=kit.CANVAS_BG, highlightthickness=0, bd=0, **kw)
         self.size = size
         self._photo = None
 
@@ -337,7 +337,7 @@ class TexturesPage(Page):
         f = tk.Frame(self.grid, bg=BORDER, padx=1, pady=1)
         inner = tk.Frame(f, bg=PANEL)
         inner.pack(fill='both', expand=True)
-        thumb = tk.Label(inner, image=self._ph, bg='#141821', bd=0,
+        thumb = tk.Label(inner, image=self._ph, bg=kit.THUMB_BG, bd=0,
                          width=THUMB[0], height=THUMB[1], compound='center', text='')
         thumb.pack(pady=(4, 2))
 
@@ -410,7 +410,7 @@ class TexturesPage(Page):
         t['name'].configure(fg=GOLD if selected else FG)
         t['txt'].configure(bg=PANEL2 if selected else PANEL)
         t['dims'].configure(bg=PANEL2 if selected else PANEL)
-        t['thumb'].configure(bg='#1a1e27' if selected else '#141821')
+        t['thumb'].configure(bg=kit.THUMB_SEL_BG if selected else kit.THUMB_BG)
         t['name'].configure(bg=PANEL2 if selected else PANEL)
 
     def _hover(self, rel, on):
@@ -419,7 +419,7 @@ class TexturesPage(Page):
         t = self.tiles.get(rel)
         if not t:
             return
-        bg = '#20242f' if on else PANEL
+        bg = kit.THUMB2_BG if on else PANEL
         t['inner'].configure(bg=bg)
         t['txt'].configure(bg=bg)
         t['name'].configure(bg=bg)
@@ -742,7 +742,7 @@ class TexturesPage(Page):
             img = img.convert('RGBA')
         msg = ('把 %s\n\n%s × %s\n\n替换为这张图？\n\n'
                '目标尺寸：%d × %d（导入图会等比缩放并居中，空白处透明）\n'
-               '原文件会先备份到 _backup 目录。'
+               '原文件会先备份到 _备份 目录。'
                % (e['rel'].replace(os.sep, '/'), img.width, img.height,
                   e['w'], e['h']))
         if not messagebox.askyesno('确认替换贴图', msg, parent=self):
