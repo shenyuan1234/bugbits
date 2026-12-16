@@ -57,7 +57,7 @@ class PatchManager(kit.BigToplevel):
         ttk.Button(bf, text='卸载选中补丁', command=self.revert_selected).pack(
             side='left', padx=6)
         ttk.Button(bf, text='打开备份目录', command=self._open_backup).pack(side='left')
-        tk.Label(bf, text='应用 / 卸载前都会自动备份 exe；只支持 5,062,656 字节 / 9 段的 1.0 版基底',
+        tk.Label(bf, text='应用 / 卸载前都会自动备份 exe；只支持 1.0 版基底（各项限制见上方说明）',
                  bg=BG, fg=DIM, font=FONT_SM).pack(side='left', padx=10)
         self.msg = tk.Label(self, text='', bg=BG, fg=MUTED, font=FONT_SM, anchor='w')
         self.msg.pack(fill='x', padx=14, pady=(0, 8))
@@ -69,6 +69,10 @@ class PatchManager(kit.BigToplevel):
     # ------------------------------------------------------------ 数据
     def refresh(self):
         self.lbl_exe.configure(text='主程序：%s' % (self.exe or '（未找到）'))
+        try:
+            cur = int(self.tree.selection()[0])
+        except Exception:
+            cur = 0
         self._patches = patches.all_patches()
         self._states = {}
         self.tree.delete(*self.tree.get_children())
@@ -89,7 +93,8 @@ class PatchManager(kit.BigToplevel):
                              tags=('odd' if i % 2 else 'even',))
             self.tree.tag_configure('even', foreground=col if st != 'base' else FG)
         if self.tree.get_children():
-            self.tree.selection_set('0')
+            cur = max(0, min(cur, len(self._patches) - 1))
+            self.tree.selection_set(str(cur))
             self._on_sel()
 
     def _selected(self):
@@ -135,6 +140,19 @@ class PatchManager(kit.BigToplevel):
             messagebox.showerror('读取失败', str(exc), parent=self)
             return None
 
+    def _game_dir(self):
+        """exe 所在目录有 buginfos 就用它，否则退回编辑器的游戏目录。"""
+        d = os.path.dirname(self.exe) if self.exe else ''
+        if d and os.path.isdir(os.path.join(d, 'data', 'scripts', 'buginfos')):
+            return d
+        try:
+            r = getattr(self.backup, 'root', '')
+            if r and os.path.isdir(os.path.join(r, 'data', 'scripts', 'buginfos')):
+                return r
+        except Exception:
+            pass
+        return d
+
     def apply_selected(self):
         p = self._selected()
         if p is None:
@@ -155,7 +173,7 @@ class PatchManager(kit.BigToplevel):
                                    % (p.name, self.exe), parent=self):
             return
         try:
-            new = p.patch_bytes(data)
+            new = p.patch_bytes(data, game_dir=self._game_dir())
             bak = self.backup.write(self.exe, new)
         except Exception as exc:
             messagebox.showerror('应用失败', str(exc), parent=self)

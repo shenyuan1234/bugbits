@@ -92,7 +92,8 @@ def _align(v, a):
 # ------------------------------------------------------------------ 补丁对象
 class Patch(object):
     def __init__(self, pid, name, desc, sites, sect_name, sect_rva, sect_size,
-                 data_parts, sect_chars=0xE0000020, base=None, howto=''):
+                 data_parts, sect_chars=0xE0000020, base=None, howto='',
+                 requires=(), data_builder=None):
         self.id = pid
         self.name = name
         self.desc = desc
@@ -104,13 +105,17 @@ class Patch(object):
         self.sect_chars = sect_chars
         self.base = dict(BASE if base is None else base)
         self.howto = howto
+        self.requires = tuple(requires)
+        self.data_builder = data_builder
 
     # ---- 资源
-    def sect_data(self):
+    def sect_data(self, game_dir=None):
         d = read_resource(*self.data_parts)
         if d is None:
             raise ValueError('找不到补丁数据：资源\\%s'
                              % '\\'.join(self.data_parts))
+        if self.data_builder is not None:
+            d = self.data_builder(d, game_dir)
         if len(d) != self.sect_size:
             raise ValueError('补丁数据大小不对：%d（应为 %d）'
                              % (len(d), self.sect_size))
@@ -135,7 +140,7 @@ class Patch(object):
         if self.sect_name in names:
             sec = [s for s in pe['secs'] if s['name'] == self.sect_name][0]
             ok = (self._sites_match(data, True)
-                  and pe['nsec'] == b['nsec'] + 1
+                  and pe['nsec'] >= b['nsec'] + 1
                   and sec['rs'] == self.sect_size
                   and sec['va'] == self.sect_rva)
             return {'state': 'patched' if ok else 'unknown',
@@ -143,6 +148,14 @@ class Patch(object):
                     'nsec': pe['nsec'], 'file_size': len(data),
                     'size_of_image': pe['size_of_image']}
         why = []
+        if self.requires:
+            for pid in self.requires:
+                rp = by_id(pid)
+                if rp is None:
+                    continue
+                if rp.inspect_data(data).get('state') != 'patched':
+                    return {'state': 'unknown',
+                            'why': '需要先应用「%s」' % rp.name}
         if not self._sites_match(data, False):
             why.append('关键代码不是原版（可能已被别的补丁改过）')
         if pe['nsec'] != b['nsec']:
@@ -168,7 +181,7 @@ class Patch(object):
         return self.inspect_data(data)
 
     # ---- 应用
-    def patch_bytes(self, data, sect_data=None):
+    def patch_bytes(self, data, sect_data=None, game_dir=None):
         info = self.inspect_data(data)
         if info['state'] == 'patched':
             raise ValueError('这个 exe 已经打过「%s」了' % self.name)
@@ -185,7 +198,7 @@ class Patch(object):
         raw_off = _align(len(data), pe['file_align'])
         if raw_off != b['file_size']:
             raise ValueError('exe 文件大小不对（%d）' % len(data))
-        sd = sect_data if sect_data is not None else self.sect_data()
+        sd = sect_data if sect_data is not None else self.sect_data(game_dir)
         if len(sd) != self.sect_size:
             raise ValueError('补丁数据大小不对：%d' % len(sd))
         out = bytearray(data)
@@ -217,7 +230,7 @@ class Patch(object):
         pe = _parse(data)
         sec = [s for s in pe['secs'] if s['name'] == self.sect_name][0]
         if sec['i'] != pe['nsec'] - 1:
-            raise ValueError('新段不是最后一个段，无法自动卸载')
+            raise ValueError('新段不是最后一个段：请先卸载后面追加的补丁')
         out = bytearray(data)
         for off, old, new, _note in self.sites:
             if bytes(out[off:off + len(new)]) != new:
@@ -260,7 +273,52 @@ PAGING = Patch(
     howto='只支持 5,062,656 字节 / 9 个段的 1.0 版 exe（鸾霄汉化版、机械狂潮 同一基底）。',
 )
 
-PATCHES = [PAGING]
+def _paging2_builder(tpl, game_dir):
+    from core import paging2
+    return paging2.build_section(tpl, game_dir)
+
+
+def _paging2_sites():
+    """20 处 push 名字立即数 + 1 处 hook（call INIT; nop）。"""
+    from core import paging2
+    out = []
+    for i, (site, old_imm) in enumerate(paging2.PUSH_SITES):
+        out.append((site - 0x400000,
+                    b'\x68' + struct.pack('<I', old_imm),
+                    b'\x68' + struct.pack('<I', paging2.VA_BUF + i * 32),
+                    '第 %d 个昆虫名字缓冲' % (i + 1)))
+    rel = paging2.INIT_VA - (paging2.HOOK_SITE + 5)
+    out.append((paging2.HOOK_SITE - 0x400000,
+                b'\x8d\xb3\x38\x04\x00\x00',
+                b'\xe8' + struct.pack('<i', rel) + b'\x90',
+                '资料与状况界面初始化时挂上翻页按钮'))
+    return tuple(out)
+
+
+PAGING2 = Patch(
+    pid='paging2',
+    name='资料与状况 · 昆虫图标翻页',
+    desc='「资料与状况」界面原来只显示写死的 20 个昆虫图标；打上后每页 20 个、'
+         '可翻页查看 buginfos 里的全部昆虫（按 Priority 排）。\n'
+         '· 追加 .bbmod2 段：页号 + 上一页/下一页按钮 + 名字表\n'
+         '· 把界面里 20 处写死的名字地址改成新段里的名字缓冲\n'
+         '· 翻页时重新按名字查 buginfo 并绑到 20 个图标按钮上\n'
+         '· 需要先应用「选虫界面翻页」（复用它创建的翻页按钮机制）\n'
+         '· 应用后需要重新启动游戏；应用/卸载前都会自动备份 exe',
+    sites=_paging2_sites(),
+    sect_name=b'.bbmod2',
+    sect_rva=0x4D7000,
+    sect_size=0x2400,
+    data_parts=('paging2', 'bbmod2.bin'),
+    base=dict(BASE, file_size=0x4D7000, nsec=10),
+    requires=('paging',),
+    data_builder=_paging2_builder,
+    howto='只支持已打「选虫界面翻页」的 1.0 版 exe（5,074,944 字节 / 10 段）；'
+          '名字表在应用时按游戏 data\\scripts\\buginfos 里的昆虫重新生成，'
+          '超过 160 个昆虫的部分不会显示。',
+)
+
+PATCHES = [PAGING, PAGING2]
 
 
 def by_id(pid):
