@@ -78,6 +78,24 @@ class ToolsPage(Page):
         tk.Label(bf3, text='每页顶部都有「备份当前数据 / 还原备份…」',
                  bg=PANEL, fg=DIM, font=FONT_SM).pack(side='left', padx=10)
 
+        cp = kit.Card(body, '扩展补丁 · 选虫界面翻页',
+                      '来自外部改版「虫虫大作战_翻页版_v6」：单位选择界面 19 格一页、'
+                      '最多 9 页（171 个单位），带上一页 / 下一页按钮')
+        cp.grid(row=2, column=0, columnspan=2, sticky='nsew', pady=(10, 0))
+        self.lbl_patch = tk.Label(cp.content, text='', bg=PANEL, fg=FG,
+                                  font=FONT_SM, anchor='w', justify='left')
+        self.lbl_patch.pack(fill='x')
+        bp = tk.Frame(cp.content, bg=PANEL)
+        bp.pack(fill='x', pady=(8, 0))
+        ttk.Button(bp, text='应用翻页补丁', style='Accent.TButton',
+                   command=self.apply_patch).pack(side='left')
+        ttk.Button(bp, text='卸载翻页补丁', command=self.remove_patch).pack(
+            side='left', padx=6)
+        ttk.Button(bp, text='刷新补丁状态', command=self.refresh_patch).pack(side='left')
+        tk.Label(bp, text='只支持 5,062,656 字节 / 9 个段的 1.0 版 exe；'
+                          '应用和卸载前都会自动备份 exe',
+                 bg=PANEL, fg=DIM, font=FONT_SM).pack(side='left', padx=10)
+
         c3 = kit.Card(self, '检查结果')
         c3.pack(fill='both', expand=True, pady=(10, 0))
         self.txt = tk.Text(c3.content, bg=PANEL2, fg=FG, relief='flat', height=12,
@@ -87,6 +105,117 @@ class ToolsPage(Page):
         self.txt.insert('1.0', '点「扫描资源引用」开始：模型 / 动画 / 音效 / 贴图 / 语言键\n'
                               '（只是提示，不同改版的文件本来就可能不一样，不影响编辑和保存）')
         self.refresh_backups()
+        self.refresh_patch()
+
+    # ------------------------------------------------------------------
+    # 选虫界面翻页补丁（外部改版 .bbmod）
+    def _exe_path(self):
+        try:
+            p = self.paths.exe
+        except Exception:
+            p = ''
+        return p if p and os.path.isfile(p) else ''
+
+    def refresh_patch(self):
+        try:
+            from core import paging
+        except Exception as exc:
+            try:
+                self.lbl_patch.configure(text='补丁模块不可用：%s' % exc, fg=ERR)
+            except Exception:
+                pass
+            return
+        exe = self._exe_path()
+        if not exe:
+            self.lbl_patch.configure(text='状态：没找到主程序 exe', fg=GOLD)
+            return
+        info = paging.state(exe)
+        st = info.get('state')
+        if st == 'patched':
+            self.lbl_patch.configure(
+                text='状态：【已应用】选虫界面 19 格/页 × 最多 9 页（171 个单位），'
+                     '带上一页 / 下一页按钮；重启游戏后生效\n主程序：%s' % exe, fg=OK)
+        elif st == 'base':
+            self.lbl_patch.configure(
+                text='状态：【未应用】当前 exe 是 1.0 基底（5,062,656 字节 / 9 段），'
+                     '可以打补丁\n主程序：%s' % exe, fg=FG)
+        else:
+            self.lbl_patch.configure(
+                text='状态：未知（%s）\n主程序：%s' % (info.get('why') or '版本不符', exe),
+                fg=GOLD)
+
+    def apply_patch(self):
+        from core import paging
+        exe = self._exe_path()
+        if not exe:
+            messagebox.showwarning('没有主程序', '没有找到要打补丁的 exe')
+            return
+        try:
+            with open(exe, 'rb') as f:
+                data = f.read()
+        except OSError as exc:
+            messagebox.showerror('读取失败', str(exc))
+            return
+        info = paging.inspect_data(data)
+        if info.get('state') == 'patched':
+            messagebox.showinfo('已经应用', '这个 exe 已经打过翻页补丁了')
+            return
+        if info.get('state') != 'base':
+            messagebox.showwarning(
+                '不支持这个 exe',
+                '翻页补丁只支持 5,062,656 字节 / 9 段的 1.0 版 exe。\n\n原因：%s'
+                % (info.get('why') or '版本不符'))
+            return
+        if not messagebox.askyesno(
+                '应用翻页补丁',
+                '给下面这个 exe 打上「选虫界面翻页」补丁？\n\n%s\n\n'
+                '· 单位选择界面每页 19 格，最多 9 页（171 个单位）\n'
+                '· 自带上一页 / 下一页按钮\n'
+                '· 应用前会自动备份 exe 到 _备份 文件夹\n'
+                '· 应用后需要重新启动游戏' % exe):
+            return
+        try:
+            new = paging.patch_bytes(data)
+            bak = self.backup.write(exe, new)
+        except Exception as exc:
+            messagebox.showerror('应用失败', str(exc))
+            self.status.error('应用失败：%s' % exc)
+            return
+        self.status.ok('翻页补丁已应用（备份：%s）'
+                       % (os.path.basename(bak) if bak else '无'))
+        self.refresh_patch()
+
+    def remove_patch(self):
+        from core import paging
+        exe = self._exe_path()
+        if not exe:
+            messagebox.showwarning('没有主程序', '没有找到要处理的 exe')
+            return
+        try:
+            with open(exe, 'rb') as f:
+                data = f.read()
+        except OSError as exc:
+            messagebox.showerror('读取失败', str(exc))
+            return
+        info = paging.inspect_data(data)
+        if info.get('state') != 'patched':
+            messagebox.showinfo('没有补丁', '这个 exe 没有翻页补丁')
+            return
+        if not messagebox.askyesno(
+                '卸载翻页补丁',
+                '把翻页补丁从下面这个 exe 卸载、恢复成 1.0 原版字节？\n\n%s\n\n'
+                '卸载前会自动备份当前 exe' % exe):
+            return
+        try:
+            new = paging.unpatch_bytes(data)
+            bak = self.backup.write(exe, new)
+        except Exception as exc:
+            messagebox.showerror('卸载失败', str(exc))
+            self.status.error('卸载失败：%s' % exc)
+            return
+        self.status.ok('翻页补丁已卸载（备份：%s）'
+                       % (os.path.basename(bak) if bak else '无'))
+        self.refresh_patch()
 
     # ------------------------------------------------------------------
     def refresh_backups(self):
