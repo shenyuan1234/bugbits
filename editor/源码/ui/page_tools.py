@@ -78,23 +78,22 @@ class ToolsPage(Page):
         tk.Label(bf3, text='每页顶部都有「备份当前数据 / 还原备份…」',
                  bg=PANEL, fg=DIM, font=FONT_SM).pack(side='left', padx=10)
 
-        cp = kit.Card(body, '扩展补丁 · 选虫界面翻页',
-                      '来自外部改版「虫虫大作战_翻页版_v6」：单位选择界面 19 格一页、'
-                      '最多 9 页（171 个单位），带上一页 / 下一页按钮')
+        cp = kit.Card(body, '扩展补丁',
+                      '给 exe 打二进制补丁（选虫界面翻页等）；可一键应用 / 卸载，'
+                      '改动前自动备份 exe')
         cp.grid(row=2, column=0, columnspan=2, sticky='nsew', pady=(10, 0))
         self.lbl_patch = tk.Label(cp.content, text='', bg=PANEL, fg=FG,
                                   font=FONT_SM, anchor='w', justify='left')
         self.lbl_patch.pack(fill='x')
         bp = tk.Frame(cp.content, bg=PANEL)
         bp.pack(fill='x', pady=(8, 0))
-        ttk.Button(bp, text='应用翻页补丁', style='Accent.TButton',
-                   command=self.apply_patch).pack(side='left')
+        ttk.Button(bp, text='打开补丁管理器…', style='Accent.TButton',
+                   command=self.open_patch_manager).pack(side='left')
+        ttk.Button(bp, text='应用翻页补丁', command=self.apply_patch).pack(
+            side='left', padx=(8, 0))
         ttk.Button(bp, text='卸载翻页补丁', command=self.remove_patch).pack(
             side='left', padx=6)
         ttk.Button(bp, text='刷新补丁状态', command=self.refresh_patch).pack(side='left')
-        tk.Label(bp, text='只支持 5,062,656 字节 / 9 个段的 1.0 版 exe；'
-                          '应用和卸载前都会自动备份 exe',
-                 bg=PANEL, fg=DIM, font=FONT_SM).pack(side='left', padx=10)
 
         c3 = kit.Card(self, '检查结果')
         c3.pack(fill='both', expand=True, pady=(10, 0))
@@ -118,7 +117,7 @@ class ToolsPage(Page):
 
     def refresh_patch(self):
         try:
-            from core import paging
+            from core import patches
         except Exception as exc:
             try:
                 self.lbl_patch.configure(text='补丁模块不可用：%s' % exc, fg=ERR)
@@ -129,20 +128,33 @@ class ToolsPage(Page):
         if not exe:
             self.lbl_patch.configure(text='状态：没找到主程序 exe', fg=GOLD)
             return
-        info = paging.state(exe)
-        st = info.get('state')
-        if st == 'patched':
-            self.lbl_patch.configure(
-                text='状态：【已应用】选虫界面 19 格/页 × 最多 9 页（171 个单位），'
-                     '带上一页 / 下一页按钮；重启游戏后生效\n主程序：%s' % exe, fg=OK)
-        elif st == 'base':
-            self.lbl_patch.configure(
-                text='状态：【未应用】当前 exe 是 1.0 基底（5,062,656 字节 / 9 段），'
-                     '可以打补丁\n主程序：%s' % exe, fg=FG)
-        else:
-            self.lbl_patch.configure(
-                text='状态：未知（%s）\n主程序：%s' % (info.get('why') or '版本不符', exe),
-                fg=GOLD)
+        lines = ['主程序：%s' % exe]
+        bad = False
+        patched_n = 0
+        all_patches = patches.all_patches()
+        for p in all_patches:
+            info = p.state(exe)
+            st = info.get('state')
+            if st == 'patched':
+                txt = '已应用'
+                patched_n += 1
+            elif st == 'base':
+                txt = '未应用（可应用）'
+            else:
+                txt = '不支持：%s' % (info.get('why') or '版本不符')
+                bad = True
+            lines.append('· %s：%s' % (p.name, txt))
+        fg = OK if (patched_n and not bad) else (GOLD if bad else FG)
+        if not all_patches:
+            lines.append('（还没有注册任何补丁）')
+        self.lbl_patch.configure(text='\n'.join(lines), fg=fg)
+
+    def open_patch_manager(self):
+        try:
+            from ui import patch_manager
+            patch_manager.open_manager(self, self.backup, self._exe_path())
+        except Exception as exc:
+            messagebox.showerror('补丁管理器', str(exc))
 
     def apply_patch(self):
         from core import paging
