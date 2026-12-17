@@ -354,12 +354,44 @@ def profile_dirs(game_dir=None):
                             dirs.append(q)
                 except OSError:
                     pass
+    # ProgramData（游戏用 CSIDL_COMMON_APPDATA 时）
+    prog = os.environ.get('ProgramData') or os.environ.get('ALLUSERSPROFILE') or ''
+    # 32 位程序在非管理员下写 ProgramData 会被 UAC 虚拟化到这里
+    virt = os.path.join(loc, 'VirtualStore', 'ProgramData') if loc else ''
+    for base in (prog, virt):
+        if not base:
+            continue
+        ag = os.path.join(base, 'AlderGames')
+        if ag not in dirs:
+            dirs.append(ag)
+        if os.path.isdir(ag):
+            try:
+                for n in os.listdir(ag):
+                    q = os.path.join(ag, n)
+                    if os.path.isdir(q) and q not in dirs:
+                        dirs.append(q)
+            except OSError:
+                pass
     if game_dir:
         for sub in ('', 'saves', 'save', 'data', 'data\\saves'):
             q = os.path.join(game_dir, sub) if sub else game_dir
             if os.path.isdir(q) and q not in dirs:
                 dirs.append(q)
     return [d for d in dirs if os.path.isdir(d)]
+
+
+def profile_dir_tag(path):
+    """给存档列表用的位置标签。"""
+    p = os.path.normcase(os.path.abspath(path))
+    if 'virtualstore' in p:
+        return 'VirtualStore'
+    if '\\programdata\\' in p:
+        return 'ProgramData'
+    if '\\appdata\\roaming\\' in p:
+        return 'Roaming'
+    if '\\appdata\\local\\' in p:
+        return 'Local'
+    return '游戏目录'
 
 
 def profile_paths(game_dir=None):
@@ -382,22 +414,37 @@ def profile_paths(game_dir=None):
     return out
 
 
-def profile_nickname(path):
-    """从存档里取 PlayerName（取不到就返回空串）。"""
+def profile_nickname(path, root=None):
+    """从存档里取 PlayerName（取不到就返回空串）。
+
+    中文昵称是游戏自己的字符表编码（不是 GBK/UTF-8），带 root 时用
+    data\\scripts\\lang4_chars.vsc 解码；解码失败再退回 latin-1。
+    """
     try:
         with open(path, 'rb') as f:
             raw = f.read(2 * 1024 * 1024)
     except OSError:
         return ''
-    text = raw.decode('latin-1', 'ignore')
     import re as _re
-    m = _re.search(r'(?im)^\s*sp\s+"PlayerName"\s+"(.*?)"\s*$', text)
+    m = _re.search(rb'(?im)^\s*sp\s+"PlayerName"\s+"([^"\r\n]*)"', raw)
     if m:
-        return m.group(1)
-    m = _re.search(r'(?im)^\s*sp\s+PlayerName\s+(\S+)', text)
-    if m:
-        return m.group(1).strip('"')
-    return ''
+        b = m.group(1)
+    else:
+        m = _re.search(rb'(?im)^\s*sp\s+PlayerName\s+(\S+)', raw)
+        if not m:
+            return ''
+        b = m.group(1).strip(b'"')
+    if root:
+        try:
+            chars = os.path.join(root, 'data', 'scripts', 'lang4_chars.vsc')
+            if os.path.isfile(chars):
+                from core.lang import TextCodec
+                text = TextCodec(chars).decode(b)
+                if text and '\ufffd' not in text:
+                    return text
+        except Exception:
+            pass
+    return b.decode('latin-1', 'ignore')
 
 
 def config_path():

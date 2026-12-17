@@ -62,7 +62,11 @@
       - V3D → OBJ：选择V3D文件 → 转换成OBJ并保存到
       - 新增「模型替换」：选一个现有 v3d 模型，用 OBJ / V3D 替换（原模型自动备份）
   * 存档页重做
-      - 存档下拉框显示 文件名 + 昵称；扫描范围扩大到 APPDATA / LOCALAPPDATA / 游戏目录
+      - 存档下拉框显示 文件名 + 昵称 + 位置标签；扫描范围：APPDATA / LOCALAPPDATA / ProgramData / VirtualStore\ProgramData 下的 AlderGames 各子目录、游戏目录
+- 32 位程序非管理员运行会把 ProgramData 写入虚拟化到 AppData\Local\VirtualStore\ProgramData\AlderGames\BugBits；
+  同名存档可能在 ProgramData 与 VirtualStore 各有一份，游戏实际读哪份取决于运行权限
+  （列表里带 [ProgramData]/[VirtualStore]/[Roaming] 标签；改了游戏里没变化就换另一份）
+- 中文昵称用游戏自己的字符表（lang4_chars.vsc）解码，不再显示乱码
       - 「一键通关」：解锁全部关卡与单位、全部关卡标记完成、奖章拉满、香精 9999
       - 选择性关卡 / 单位解锁（全选 / 全不选），可把勾选关卡标为已完成
       - 成就（奖章）10 个进度可单独修改或全部设为

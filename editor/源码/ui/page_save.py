@@ -45,7 +45,7 @@ class SavePage(Page):
         bar.pack(fill='x', padx=22, pady=(0, 8))
         tk.Label(bar, text='存档', bg=BG, fg=MUTED, font=FONT_SM).pack(side='left')
         self.v_prof = tk.StringVar()
-        self.cb_prof = ttk.Combobox(bar, textvariable=self.v_prof, width=44,
+        self.cb_prof = ttk.Combobox(bar, textvariable=self.v_prof, width=62,
                                     state='readonly')
         self.cb_prof.pack(side='left', padx=8)
         self.cb_prof.bind('<<ComboboxSelected>>', lambda e: self.on_pick())
@@ -72,15 +72,21 @@ class SavePage(Page):
         for p in self.profiles:
             nick = ''
             try:
-                nick = gamepaths.profile_nickname(p)
+                nick = gamepaths.profile_nickname(p, root)
             except Exception:
                 nick = ''
-            self.labels.append('%s  —  %s' % (os.path.basename(p), nick or '（无昵称）'))
+            try:
+                tag = gamepaths.profile_dir_tag(p)
+            except Exception:
+                tag = ''
+            self.labels.append('%s  —  %s  [%s]'
+                               % (os.path.basename(p), nick or '（无昵称）', tag))
         self.cb_prof['values'] = self.labels
         if not self.profiles:
             self.v_prof.set('')
-            self._render_empty('没有找到存档文件（已搜索 APPDATA/LOCALAPPDATA 下 '
-                               'AlderGames 各子目录、游戏目录等）')
+            self._render_empty('没有找到存档文件（已搜索 APPDATA / LOCALAPPDATA / '
+                               'ProgramData / VirtualStore 下 AlderGames 各子目录、'
+                               '游戏目录等）')
             return
         cur = self.v_prof.get()
         idx = self.labels.index(cur) if cur in self.labels else 0
@@ -118,7 +124,16 @@ class SavePage(Page):
         p = self.profile_path()
         if not p:
             return
-        self.lbl_path.configure(text=p)
+        try:
+            tag = gamepaths.profile_dir_tag(p)
+        except Exception:
+            tag = ''
+        hint = ''
+        if tag == 'VirtualStore':
+            hint = '   （32 位程序虚拟化副本；若游戏里没生效，换另一份同名存档）'
+        elif tag == 'ProgramData':
+            hint = '   （公共存档；若游戏里没生效，换 VirtualStore 那份同名存档）'
+        self.lbl_path.configure(text=p + hint)
         try:
             self.doc = vscdoc.VscDoc.load(p)
         except Exception as e:
