@@ -361,7 +361,8 @@ PAGING3 = Patch(
           '（5,084,160 字节 / 11 段）。',
 )
 
-PATCHES = [PAGING, PAGING2, PAGING3]
+# PAGING3（主菜单按钮/弹窗）还在调试：点击回调会让游戏退出，先不注册进管理器
+PATCHES = [PAGING, PAGING2]
 
 
 def by_id(pid):
