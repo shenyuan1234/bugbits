@@ -1,11 +1,12 @@
 # -*- coding: utf-8 -*-
 """图鉴页：商店元数据（buginfos）——名称/描述文本键、按钮图、价格、顺位、冷却。"""
 import os
+import re
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import ttk, messagebox, simpledialog
 
 from app import Page
-from core import vscdoc, vtx
+from core import inline, vscdoc, vtx
 from ui import kit, common
 from ui.kit import BG, PANEL, PANEL2, FG, MUTED, DIM, ACCENT, GOLD, OK, ERR, \
     FONT_UI, FONT_UI_B, FONT_SM, FONT_MONO
@@ -21,6 +22,9 @@ FIELDS = [
     ('ReloadTime', '冷却时间', 'int', '秒'),
 ]
 TEXT_KEYS = ('NameText', 'StatText', 'DescText')
+# 可在本页直接改文本内容（写回 lang4.vln）的两个字段：字段名 / 中文名 / 新键前缀
+TEXT_FIELDS = (('StatText', '数据文本', 'BUGSTAT'),
+               ('DescText', '描述文本', 'BUGDESC'))
 NUM_KEYS = ('Priority', 'Price', 'ReloadTime')
 TABLE_COLS = [
     ('unit', '单位', 115),
@@ -191,6 +195,33 @@ class BugInfoPage(Page):
             var.trace_add('write', self._on_edit_trace)
             kit.Tooltip(e, hint)
 
+        # 文本内容（数据 / 描述）：直接改 lang4 里的文本，并可新建文本键
+        tbox = tk.Frame(left_col, bg=PANEL)
+        tbox.pack(fill='x', pady=(10, 0))
+        tk.Label(tbox, text='文本内容 · 数据 / 描述', bg=PANEL, fg=ACCENT,
+                 font=FONT_UI_B, anchor='w').pack(fill='x', pady=(0, 2))
+        self.lbl_textkeys = {}
+        for fld, label, _pre in TEXT_FIELDS:
+            row = tk.Frame(tbox, bg=PANEL)
+            row.pack(fill='x', pady=1)
+            tk.Label(row, text=label, bg=PANEL, fg=MUTED, font=FONT_SM,
+                     width=10, anchor='w').pack(side='left')
+            kl = tk.Label(row, text='', bg=PANEL, fg=DIM, font=FONT_SM,
+                          anchor='w')
+            kl.pack(side='left', fill='x', expand=True, padx=(4, 0))
+            self.lbl_textkeys[fld] = kl
+            ttk.Button(row, text='修改文本…', width=9,
+                       command=lambda f=fld, l=label: self._edit_text(f, l)
+                       ).pack(side='left', padx=(4, 0))
+            ttk.Button(row, text='＋文本键', width=8,
+                       command=lambda f=fld, l=label: self._new_text_key(f, l)
+                       ).pack(side='left', padx=(3, 0))
+        tk.Label(tbox,
+                 text='文本内容在 lang4.vln 里；直接写回字库（缺字会提示补字形）。\n'
+                      '＋文本键 = 新建键并让字段指向它（原键保留）。',
+                 bg=PANEL, fg=DIM, font=FONT_SM, justify='left', anchor='w',
+                 wraplength=310).pack(fill='x', pady=(2, 0))
+
         tk.Label(right_col, text='游戏内显示', bg=PANEL, fg=ACCENT,
                  font=FONT_UI_B, anchor='w').pack(fill='x')
         self.thumb = kit.ImageView(right_col, size=(112, 112), bg=kit.CANVAS_BG)
@@ -319,6 +350,10 @@ class BugInfoPage(Page):
             sub += ' · 空文件'
         self.lbl_sub.configure(text=sub)
         self._update_hints()
+        try:
+            self._refresh_textkeys()
+        except Exception:
+            pass
         self._update_preview()
         self._update_warn()
         self._sync_list()
@@ -591,8 +626,222 @@ class BugInfoPage(Page):
             return
         self.fill_list()
         self._update_hints()
+        try:
+            self._refresh_textkeys()
+        except Exception:
+            pass
         self._update_preview()
         self._update_warn()
+
+    # ================================================================ 文本内容（数据/描述）
+    def _cur_text_key(self, fld):
+        f = self.fields.get(fld) if hasattr(self, 'fields') else None
+        if f is not None:
+            return (f.get() or '').strip()
+        doc = self.docs.get(self.cur or '')
+        return ((doc.get(fld, '') if doc else '') or '').strip()
+
+    def _refresh_textkeys(self):
+        labels = getattr(self, 'lbl_textkeys', {})
+        if not labels:
+            return
+        for fld, _label, _pre in TEXT_FIELDS:
+            kl = labels.get(fld)
+            if kl is None:
+                continue
+            key = self._cur_text_key(fld)
+            if not key:
+                kl.configure(text='（未填文本键）', fg=ERR)
+                continue
+            txt = inline.get_text(self.paths, key)
+            if txt:
+                kl.configure(text='%s · %d 字' % (key, len(txt)), fg=DIM)
+            else:
+                kl.configure(text='%s（缺失/空）' % key, fg=ERR)
+
+    def _make_text_key(self, fld):
+        pre = ''
+        for f, _label, p in TEXT_FIELDS:
+            if f == fld:
+                pre = p
+                break
+        who = (self.cur or 'BUG').upper().replace('-', '_')
+        n = 1
+        while True:
+            k = '%s_%s_%d' % (pre or 'BUG', who, n)
+            if not inline.key_exists(self.paths, k):
+                return k
+            n += 1
+
+    def _prompt_text_key(self, fld, parent=None):
+        dflt = self._make_text_key(fld)
+        k = simpledialog.askstring('新建文本键',
+                                   '给这个字段起一个文本键名（字母/数字/下划线）：',
+                                   initialvalue=dflt, parent=parent or self)
+        if not k:
+            return ''
+        k = k.strip()
+        if not re.match(r'^[A-Za-z0-9_]{2,48}$', k):
+            messagebox.showerror('键名不对',
+                                 '文本键只能字母/数字/下划线，2~48 位', parent=parent or self)
+            return ''
+        return k
+
+    def _write_text(self, key, text):
+        """把 text 写进 lang4 的 key（缺字时提示补字形）。成功返回 True。"""
+        miss = inline.missing_chars(self.paths, text)
+        if miss:
+            if not messagebox.askyesno(
+                    '需要补充字形',
+                    '这些字不在字库：%s\n\n要渲染进字库吗？' % ''.join(miss),
+                    parent=self):
+                return False
+            try:
+                inline.add_glyphs(self.paths, text)
+            except Exception as e:
+                messagebox.showerror('补充字形失败', str(e), parent=self)
+                return False
+        try:
+            inline.set_text(self.paths, self.backup, key, text)
+        except Exception as e:
+            messagebox.showerror('写入失败', str(e), parent=self)
+            return False
+        try:
+            common.clear_lang_cache()
+        except Exception:
+            pass
+        return True
+
+    def _bind_text_key(self, fld, key):
+        """把 buginfos 的字段（StatText / DescText）指向 key 并存盘。"""
+        doc = self.docs.get(self.cur or '')
+        if doc is None:
+            raise ValueError('单位没有 buginfos 条目')
+        doc.set(fld, key)
+        self.backup.write(doc.path, doc.to_bytes())
+        self.dirty.discard(self.cur)
+        f = self.fields.get(fld)
+        if f is not None:
+            f.set(key)
+        self._refresh_textkeys()
+        self._update_hints()
+        self._update_preview()
+
+    def _edit_text(self, fld, label):
+        """打开多行编辑器改该字段文本；可保存到当前键，或另存为新文本键。"""
+        if not self.cur:
+            messagebox.showinfo('先选单位', '先选一个单位。', parent=self)
+            return
+        key = self._cur_text_key(fld)
+        old = inline.get_text(self.paths, key) if key else ''
+        win = tk.Toplevel(self)
+        win.title('修改文本 · %s' % label)
+        win.configure(bg=BG)
+        win.minsize(680, 440)
+        try:
+            win.transient(self.winfo_toplevel())
+            win.grab_set()
+        except Exception:
+            pass
+        tk.Label(win, text='文本键：%s' % (key or '（还没有键，保存时会自动新建）'),
+                 bg=BG, fg=(FG if key else GOLD), font=FONT_SM,
+                 anchor='w').pack(fill='x', padx=12, pady=(10, 0))
+        tk.Label(win, text='直接改下面的文本（支持换行、#C 颜色码）。保存写回 lang4.vln，自动备份。',
+                 bg=BG, fg=MUTED, font=FONT_SM, anchor='w').pack(fill='x', padx=12)
+        tf = tk.Frame(win, bg=BG)
+        tf.pack(fill='both', expand=True, padx=12, pady=8)
+        txt = tk.Text(tf, wrap='word', height=12, width=80, bg=PANEL2, fg=FG,
+                      font=FONT_UI, insertbackground=FG, relief='flat', bd=0,
+                      padx=8, pady=6, highlightthickness=0)
+        sb = ttk.Scrollbar(tf, orient='vertical', command=txt.yview)
+        txt.configure(yscrollcommand=sb.set)
+        txt.pack(side='left', fill='both', expand=True)
+        sb.pack(side='right', fill='y')
+        txt.insert('1.0', old)
+
+        def body():
+            return txt.get('1.0', 'end-1c')
+
+        def save(key_override=None):
+            curkey = self._cur_text_key(fld)
+            t = body()
+            newkey = key_override
+            if newkey is None:
+                if not curkey:
+                    newkey = self._prompt_text_key(fld, win)
+                    if not newkey:
+                        return
+                else:
+                    if t == old:
+                        messagebox.showinfo('没有改动', '文本没有改动。', parent=win)
+                        return
+                    if not messagebox.askyesno(
+                            '确认修改',
+                            '把文本键 %s 的内容改成：\n\n%s\n\n继续？'
+                            % (curkey, t[:400]), parent=win):
+                        return
+            if newkey:
+                extra = '（该键已存在，会覆盖它的内容）' if inline.key_exists(
+                    self.paths, newkey) else ''
+                if not messagebox.askyesno(
+                        '新建文本键',
+                        '新建文本键 %s 并把「%s」指向它？%s\n原键 %s 保留不动。'
+                        % (newkey, label, extra, curkey or '（无）'), parent=win):
+                    return
+            k = newkey or curkey
+            if not self._write_text(k, t):
+                return
+            if newkey:
+                try:
+                    self._bind_text_key(fld, newkey)
+                except Exception as e:
+                    messagebox.showerror('绑定失败', str(e), parent=win)
+                    return
+            self._refresh_textkeys()
+            self._update_hints()
+            self._update_preview()
+            self.status.ok('%s 文本已%s：%s' % (label, '新建并写入' if newkey else '更新', k))
+            win.destroy()
+
+        def save_as_new():
+            nk = self._prompt_text_key(fld, win)
+            if nk:
+                save(nk)
+
+        bf = tk.Frame(win, bg=BG)
+        bf.pack(fill='x', padx=12, pady=(0, 12))
+        ttk.Button(bf, text='保存', style='Accent.TButton',
+                   command=lambda: save(None)).pack(side='right')
+        ttk.Button(bf, text='另存为新文本键…', command=save_as_new).pack(
+            side='right', padx=6)
+        ttk.Button(bf, text='取消', command=win.destroy).pack(side='right')
+        return win
+
+    def _new_text_key(self, fld, label):
+        """＋文本键：新建文本键（沿用当前文本内容），并让字段指向它。"""
+        if not self.cur:
+            messagebox.showinfo('先选单位', '先选一个单位。', parent=self)
+            return
+        k = self._prompt_text_key(fld)
+        if not k:
+            return
+        curkey = self._cur_text_key(fld)
+        text = inline.get_text(self.paths, curkey) if curkey else ''
+        extra = '（该键已存在，会覆盖它的内容）' if inline.key_exists(
+            self.paths, k) else ''
+        if not messagebox.askyesno(
+                '新建文本键',
+                '新建文本键 %s 并把「%s」指向它？%s\n原键 %s 保留不动。'
+                % (k, label, extra, curkey or '（无）'), parent=self):
+            return
+        if text and not self._write_text(k, text):
+            return
+        try:
+            self._bind_text_key(fld, k)
+        except Exception as e:
+            messagebox.showerror('绑定失败', str(e), parent=self)
+            return
+        self.status.ok('已新建文本键 %s 并绑定到 %s' % (k, label))
 
     def _apply_current(self):
         if not self.cur:
