@@ -93,7 +93,7 @@ def _align(v, a):
 class Patch(object):
     def __init__(self, pid, name, desc, sites, sect_name, sect_rva, sect_size,
                  data_parts, sect_chars=0xE0000020, base=None, howto='',
-                 requires=(), data_builder=None):
+                 requires=(), data_builder=None, orig_len_offset=None):
         self.id = pid
         self.name = name
         self.desc = desc
@@ -107,6 +107,9 @@ class Patch(object):
         self.howto = howto
         self.requires = tuple(requires)
         self.data_builder = data_builder
+        # 在“文件大小不是 FileAlignment 倍数”的 exe 上追加段时，需要先补齐
+        # 对齐空洞；卸载时要靠这个偏移里记下的原始长度截回去。
+        self.orig_len_offset = orig_len_offset
 
     # ---- 资源
     def sect_data(self, game_dir=None):
@@ -196,11 +199,15 @@ class Patch(object):
             raise ValueError('exe 布局不同：新段应在 RVA 0x%X（实际 0x%X）'
                              % (self.sect_rva, rva_end))
         raw_off = _align(len(data), pe['file_align'])
-        if raw_off != b['file_size']:
-            raise ValueError('exe 文件大小不对（%d）' % len(data))
+        if raw_off < len(data):
+            raise ValueError('exe 文件大小异常（%d）' % len(data))
         sd = sect_data if sect_data is not None else self.sect_data(game_dir)
         if len(sd) != self.sect_size:
             raise ValueError('补丁数据大小不对：%d' % len(sd))
+        if self.orig_len_offset is not None:
+            sd = bytearray(sd)
+            struct.pack_into('<I', sd, self.orig_len_offset, len(data))
+            sd = bytes(sd)
         out = bytearray(data)
         out += b'\x00' * (raw_off - len(out))
         out += sd
@@ -236,7 +243,13 @@ class Patch(object):
             if bytes(out[off:off + len(new)]) != new:
                 raise ValueError('补丁位置 0x%06X 的字节不符' % off)
             out[off:off + len(old)] = old
-        out = out[:sec['rp']]
+        if self.orig_len_offset is not None:
+            prior = struct.unpack_from('<I', data, sec['rp'] + self.orig_len_offset)[0]
+            if not (0 < prior <= sec['rp']):
+                raise ValueError('补丁段里记录的原始文件长度不对（%d）' % prior)
+            out = out[:prior]
+        else:
+            out = out[:sec['rp']]
         out[sec['hdr']:sec['hdr'] + 40] = b'\x00' * 40
         struct.pack_into('<H', out, pe['e'] + 6, pe['nsec'] - 1)
         rva_end = 0
@@ -318,7 +331,37 @@ PAGING2 = Patch(
           '超过 160 个昆虫的部分不会显示。',
 )
 
-PATCHES = [PAGING, PAGING2]
+def _paging3_rel():
+    return 0x8DA000 - (0x4661C1 + 5)
+
+
+PAGING3 = Patch(
+    pid='paging3',
+    name='主菜单 · 自定义按钮 / 弹窗（试验）',
+    desc='在主菜单（启动后的标题界面）按钮行里新增一个「测试菜单」按钮；\n'
+         '点击后弹出一个「这是测试」面板（menu_popup_panel 贴图），面板上的\n'
+         '「返回」按钮可关闭。\n'
+         '· 追加 .bbmod3 段：挂钩主菜单按钮创建（0x4661C1），用 0x8D46C2 建按钮\n'
+         '· 自定义事件回调：点「测试菜单」→ 创建/显示面板与返回按钮；点「返回」→ 隐藏\n'
+         '· 需要先应用「选虫界面翻页」+「资料与状况 · 昆虫图标翻页」\n'
+         '· 这是试验性补丁：按钮/弹窗位置按主菜单布局估算，可自行卸载\n'
+         '· 应用后需要重新启动游戏；应用/卸载前都会自动备份 exe',
+    sites=((0x4661C1 - 0x400000,
+            b'\xe8\x4a\x98\xff\xff',
+            b'\xe8' + struct.pack('<i', _paging3_rel()),
+            '主菜单按钮创建后挂钩（原 call 0x45FA10）'),),
+    sect_name=b'.bbmod3',
+    sect_rva=0x4DA000,
+    sect_size=0x2000,
+    data_parts=('paging3', 'bbmod3.bin'),
+    base=dict(BASE, file_size=0x4D9400, nsec=11),
+    requires=('paging', 'paging2'),
+    orig_len_offset=0x1FFC,
+    howto='只支持已打「选虫界面翻页」+「资料与状况 · 昆虫图标翻页」的 exe'
+          '（5,084,160 字节 / 11 段）。',
+)
+
+PATCHES = [PAGING, PAGING2, PAGING3]
 
 
 def by_id(pid):
