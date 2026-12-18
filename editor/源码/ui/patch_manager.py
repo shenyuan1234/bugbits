@@ -175,6 +175,7 @@ class PatchManager(kit.BigToplevel):
         try:
             new = p.patch_bytes(data, game_dir=self._game_dir())
             bak = self.backup.write(self.exe, new)
+            p.install_assets(self._game_dir())
         except Exception as exc:
             messagebox.showerror('应用失败', str(exc), parent=self)
             self.msg.configure(text='应用失败：%s' % exc, fg=ERR)
@@ -202,6 +203,7 @@ class PatchManager(kit.BigToplevel):
         try:
             new = p.unpatch_bytes(data)
             bak = self.backup.write(self.exe, new)
+            p.remove_assets(self._game_dir())
         except Exception as exc:
             messagebox.showerror('卸载失败', str(exc), parent=self)
             self.msg.configure(text='卸载失败：%s' % exc, fg=ERR)

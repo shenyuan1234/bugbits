@@ -93,7 +93,8 @@ def _align(v, a):
 class Patch(object):
     def __init__(self, pid, name, desc, sites, sect_name, sect_rva, sect_size,
                  data_parts, sect_chars=0xE0000020, base=None, howto='',
-                 requires=(), data_builder=None, orig_len_offset=None):
+                 requires=(), data_builder=None, orig_len_offset=None,
+                 assets=()):
         self.id = pid
         self.name = name
         self.desc = desc
@@ -110,6 +111,8 @@ class Patch(object):
         # 在“文件大小不是 FileAlignment 倍数”的 exe 上追加段时，需要先补齐
         # 对齐空洞；卸载时要靠这个偏移里记下的原始长度截回去。
         self.orig_len_offset = orig_len_offset
+        # 补丁附带的游戏数据文件：(资源内相对路径, 游戏目录内相对路径)
+        self.assets = tuple(assets)
 
     # ---- 资源
     def sect_data(self, game_dir=None):
@@ -123,6 +126,53 @@ class Patch(object):
             raise ValueError('补丁数据大小不对：%d（应为 %d）'
                              % (len(d), self.sect_size))
         return d
+
+    # ---- 附带的游戏数据文件（贴图等）
+    def install_assets(self, game_dir):
+        """把补丁附带的游戏数据文件复制进游戏目录（原文件先备份到 _备份）。"""
+        import os as _os
+        import time as _time
+        done = []
+        if not game_dir:
+            return done
+        for src, dst in self.assets:
+            data = read_resource(*src.split('/'))
+            if data is None:
+                raise ValueError('找不到补丁资源：资源\\%s' % src)
+            fp = _os.path.join(game_dir, *_os.path.join(*dst.split('/')).split(_os.sep))
+            _os.makedirs(_os.path.dirname(fp), exist_ok=True)
+            old = None
+            if _os.path.isfile(fp):
+                with open(fp, 'rb') as f:
+                    old = f.read()
+                if old == data:
+                    continue
+                bdir = _os.path.join(game_dir, '_备份',
+                                     'assets_' + _time.strftime('%Y%m%d_%H%M%S'))
+                bp = _os.path.join(bdir, dst.replace('/', _os.sep))
+                _os.makedirs(_os.path.dirname(bp), exist_ok=True)
+                with open(bp, 'wb') as f:
+                    f.write(old)
+            with open(fp, 'wb') as f:
+                f.write(data)
+            done.append(fp)
+        return done
+
+    def remove_assets(self, game_dir):
+        """卸载时删掉本补丁生成的游戏数据文件（原文件在 _备份\\assets_* 里可找回）。"""
+        import os as _os
+        done = []
+        if not game_dir:
+            return done
+        for src, dst in self.assets:
+            fp = _os.path.join(game_dir, *_os.path.join(*dst.split('/')).split(_os.sep))
+            if _os.path.isfile(fp):
+                try:
+                    _os.remove(fp)
+                    done.append(fp)
+                except OSError:
+                    pass
+        return done
 
     # ---- 校验
     def _sites_match(self, data, patched):
@@ -365,6 +415,9 @@ PAGING3 = Patch(
     orig_len_offset=0x1FFC,
     howto='只支持已打「选虫界面翻页」+「资料与状况 · 昆虫图标翻页」的 exe'
           '（5,084,160 字节 / 11 段）。',
+    assets=(('paging3/bbhelp_1.vtx', 'data/textures/gui/menu/bbhelp_1.vtx'),
+            ('paging3/bbhelp_2.vtx', 'data/textures/gui/menu/bbhelp_2.vtx'),
+            ('paging3/bbhelp_3.vtx', 'data/textures/gui/menu/bbhelp_3.vtx')),
 )
 
 PATCHES = [PAGING, PAGING2, PAGING3]
