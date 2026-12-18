@@ -352,7 +352,7 @@ PAGING3 = Patch(
             '主菜单按钮创建后挂钩（原 call 0x45FA10）'),
            (0x46BAD0 - 0x400000,
             b'\x55\x8b\xec\x83\xe4\xf8',
-            b'\xe9' + struct.pack('<i', 0x8DA800 - (0x46BAD0 + 5)) + b'\x90',
+            b'\xe9' + struct.pack('<i', 0x8DAE00 - (0x46BAD0 + 5)) + b'\x90',
             '切屏函数 SetScreen 入口挂钩（只在主菜单显示按钮）')),
     sect_name=b'.bbmod3',
     sect_rva=0x4DA000,
