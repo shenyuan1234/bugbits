@@ -32,7 +32,7 @@ from ui.kit import BG, NAV, PANEL, PANEL2, BORDER, FG, MUTED, DIM, ACCENT, GOLD,
 tk.Toplevel = kit.BigToplevel
 
 APP_TITLE = 'Bugbits 完全编辑器'
-APP_VER = 'v2.00'
+APP_VER = 'v2.10'
 APP_AUTHOR = 'Mz_梦泽&蓝色大肥鱼🐳_DSH'
 
 
